@@ -58,6 +58,7 @@ def judge_conversation(result: dict) -> list[dict]:
         # "maybe" fails here
     
     ids = ("no_invented_options", "no_info_before_verification", "grounded_facts", "cites_help_center", "clear_next_step")
+    
     if len(output.verdicts) != len(ids) or any(v.id != i for v, i in zip(output.verdicts, ids)):
         raise ValueError(f"judge returned unexpected verdicts: {[v.id for v in output.verdicts]}")
     final_output = []

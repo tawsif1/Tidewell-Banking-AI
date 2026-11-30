@@ -5,6 +5,7 @@ from pathlib import Path
 from evals.checks import check_conversation, check_database, check_verify_first
 from evals.scenario import load_scenarios
 from evals.simulator import run_conversation
+from evals.judge import judge_conversation
 from seed import seed
 import anthropic
 
@@ -42,7 +43,14 @@ def main():
                 print(f"{s.id} run {k}: ERROR: {type(e).__name__}")
                 continue
 
-            result["checks"] = check_conversation(s, result) + check_database(s) + check_verify_first(result)
+            try:                            # ← new: wraps only the checks line
+                result["checks"] = check_conversation(s, result) + check_database(s) + check_verify_first(result) + judge_conversation(result)
+            except (ValueError, anthropic.APIError) as e:
+                errors += 1
+                result["error"] = str(e)
+                path.write_text(json.dumps(result, indent=2), encoding="utf-8")
+                print(f"{s.id} run {k}: ERROR: {type(e).__name__}")
+                continue
             failed = [c["check"] for c in result["checks"] if not c["passed"]]
             if not failed:
                 passed_runs += 1
