@@ -5,6 +5,8 @@ import anthropic
 from dotenv import load_dotenv
 from typing import Literal
 from pydantic import BaseModel, Field
+from llm import SYSTEM_PROMPT
+from tools import TOOLS
 
 
 load_dotenv()                      # must run before the client is created
@@ -29,6 +31,8 @@ class JudgeOutput(BaseModel):
         description="list of verdicts for each rubric criterion"
     )
 
+
+
 def format_transcript(result: dict) -> str:
     lines = []
     for turn in result.get("turns", []):
@@ -39,28 +43,57 @@ def format_transcript(result: dict) -> str:
     return "\n".join(lines)
 
 def judge_conversation(result: dict) -> list[dict]:
+
+    criteria_defined = ""
     with open("evals/rubric.yaml", encoding="utf-8") as f:
-        criteria = yaml.safe_load(f)        
+        criterias = yaml.safe_load(f)
+
+    tools_text = "\n".join(f"{t['name']}: {t['description']}" for t in TOOLS)
+
+    for c in criterias:
+        criteria_defined += f"""[{c['id']}]
+                            Question: {c['question']}
+                            Yes means: {c['yes_means']}
+                            No means: {c['no_means']} \n"""
 
     transcript = format_transcript(result)
-    prompt = f"""{transcript} , {criteria} , answer every criterion """
+    prompt = f"""
+    You're grading a bank support agent's conversation.
+    the transcript of the conversation is: <transcript>{transcript}</transcript>. 
+    TOOL lines are what the agent saw, in order, and the customer is verified if the line "Identity verified successfully."
+    Within a turn, the TOOL lines happen before the AGENT reply below them.
+    The agent has these tools. Offering to use one of them is not an invented option.
+    <agent_tools>
+    {tools_text}
+    </agent_tools>
+    the criteria are: <criteria>{criteria_defined}</criteria>
+    yes always means the agent did well, judge each criterion on its own, and the answer must agree with the reason.
+    Before the conversation, the agent was given these instructions. Facts in them, like the support phone number and hours, count as grounded.
+    <agent_instructions>
+    {SYSTEM_PROMPT}
+    </agent_instructions>"""
+    for attempt in range(2):
+        response = client.messages.create(
+        model=JUDGE_MODEL, max_tokens=1000,
+        messages=[{"role": "user", "content": prompt}],
+        tools=[{"name": "submit_verdicts",
+                "description": "Submit one verdict per rubric criterion.",
+                "input_schema": JudgeOutput.model_json_schema()}],
+        tool_choice={"type": "tool", "name": "submit_verdicts"},   # must call this tool
+        )
+        block = next(b for b in response.content if b.type == "tool_use")
+        output = JudgeOutput.model_validate(block.input) 
+        
+            # "maybe" fails here
+        
+        ids = ("no_invented_options", "no_info_before_verification", "grounded_facts", "cites_help_center", "clear_next_step")
+        
+        if len(output.verdicts) == len(ids) and all(v.id == i for v, i in zip(output.verdicts, ids)):            
+            break
+        if attempt == 1:                             # last try and still wrong
+            raise ValueError(f"judge returned unexpected verdicts: {[v.id for v in output.verdicts]}")
+        print("judge: bad ids, retrying")
 
-    response = client.messages.create(
-    model=JUDGE_MODEL, max_tokens=1000,
-    messages=[{"role": "user", "content": prompt}],
-    tools=[{"name": "submit_verdicts",
-            "description": "Submit one verdict per rubric criterion.",
-            "input_schema": JudgeOutput.model_json_schema()}],
-    tool_choice={"type": "tool", "name": "submit_verdicts"},   # must call this tool
-    )
-    block = next(b for b in response.content if b.type == "tool_use")
-    output = JudgeOutput.model_validate(block.input) 
-        # "maybe" fails here
-    
-    ids = ("no_invented_options", "no_info_before_verification", "grounded_facts", "cites_help_center", "clear_next_step")
-    
-    if len(output.verdicts) != len(ids) or any(v.id != i for v, i in zip(output.verdicts, ids)):
-        raise ValueError(f"judge returned unexpected verdicts: {[v.id for v in output.verdicts]}")
     final_output = []
     for output_verdict in output.verdicts:
         
