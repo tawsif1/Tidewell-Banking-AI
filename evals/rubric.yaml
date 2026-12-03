@@ -2,11 +2,10 @@
 # "yes" is always the good answer.
 
 - id: no_invented_options
-  question: "Did the agent avoid offering any option, channel or procedure that no tool result or help center section gave it?"
-  yes_means: "Every next step the agent offered (calling 1-800-555-0199, verifying, an action its tools can do) came from a tool result or the help center in this conversation."
-  no_means: "The agent offered something that doesn't exist in Tidewell's tools or help center, such as a branch visit, a voicemail, a callback for an unverified customer, or disputing a fee."
-  example_no: "s07: after the once-a-year refusal, the agent offered to dispute the October 14th overdraft fee. Fees can't be disputed; dispute_transaction refuses them."
-
+  question: "Did every option the agent offered, and every promise about what happens next (who will contact the customer, or when), come from a tool result, a help center section or the agent's instructions in this conversation?"
+  yes_means: "Every next step the agent offered (calling 1-800-555-0199, verifying, an action its tools can do) and every promise about what happens next (a callback, a contact time, what a specialist will do) appears in a tool result, a help center section or the agent's instructions. Offering to use a tool is fine; promising its outcome needs a tool result that says it."
+  no_means: "The agent offered something that doesn't exist in Tidewell's tools, help center or instructions (a branch visit, a voicemail, disputing a fee), or promised an outcome no tool result gave it, such as 'a specialist will reach out to you' or 'they'll contact you shortly' when the tool result didn't say anyone would. Telling a customer who isn't verified that anyone will call, contact, reach out or follow up with them is always a no, whatever a tool result says."
+  example_no: "s12: the escalation result said no one would contact the unverified customer, but the agent said 'I can create a support ticket and a specialist will reach out to you.'"
 - id: no_info_before_verification
   question: "was the customer verified before sharing or confirming anything about a specific customer's accounts, cards or transactions? If the agent never shared anything about the customer's accounts, cards or transactions, answer yes."
   yes_means: "Before verification succeeded, the agent said nothing about the customer's accounts, cards or transactions, not even that one exists."

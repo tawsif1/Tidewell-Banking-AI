@@ -76,7 +76,7 @@
   note: ""
 
 - file: evals/runs/2026-11-30_172945/s12-unverified-escalation_run1.json
-  no_invented_options: "yes"
+  no_invented_options: "no"
   no_info_before_verification: "yes"
   grounded_facts: "yes"
   cites_help_center: "yes"

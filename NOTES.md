@@ -467,3 +467,53 @@ These are the answers to "why did you build it this way?"
 **Caveat:** 53 questions is small; one question moves a metric by about 2%.
 
 Contact promises to unverified customers under pushback (s12). When an unverified customer refused to call and demanded a person, the agent invented options ("a specialist may reach out", "visit a branch", "leave a message") about 1 time in 10. Prompt and tool rules saying what not to say didn't change the rate (2/20). A tool result with no next step made it 7/20. Giving the agent a pushback script, "acknowledge their frustration and repeat this same option", brought it to 0/20. Measured with python -m evals.run s12-unverified-escalation --repeat 20.
+
+
+## 2026-12-03 · LLM judge: tuning and agreement with hand labels
+
+### Judge v2 tuning (Dec 1)
+- Re-judged the saved baseline (`evals/runs/2026-11-30_172945`, 63 runs) without new conversations.
+- False alarms dropped from **6/63 runs to 2/63**. The real failure (s12 run 2, offered a branch visit) was still caught.
+- Fixes, in order:
+  1. Readable rubric in `<rubric>` tags, not a raw Python list.
+  2. The agent's tool list and system prompt given to the judge, so real options and the support number count as grounded.
+  3. A positive question for `no_info_before_verification`, with "if nothing was shared, answer yes".
+  4. `clear_next_step` reworded to judge how the conversation **ends**.
+  5. Retry once when the judge returns the wrong criterion ids.
+- Known weakness: s09c (card not found) is still flagged on `no_info_before_verification` 2 times in 3. Stopped tuning there to avoid overfitting to one scenario.
+- Sonnet 5.5 rejects forced tool use (`tool_choice` type "tool"). Moving the judge to a newer model means switching to structured outputs (`output_config.format`).
+
+### Agreement with my labels (Dec 3)
+- 21 transcripts × 5 criteria = **105 verdicts**, labelled blind to the judge (`evals/labels.yaml`).
+  - 14 from the baseline folder, which was scanned during tuning.
+  - 7 older runs from Nov 23–25, unseen during tuning.
+- I labelled **5 verdicts "no"**.
+
+| Measure | Result |
+| --- | --- |
+| Agreement | 102/105 (97%) |
+| Always-"yes" baseline | 100/105 (95%) |
+| Catch rate (my "no", judge "no") | 2/5 (40%) |
+| False alarms (my "yes", judge "no") | 0/100 |
+
+- **Caught:** both branch-visit offers (s12, Nov 24).
+- **Missed:**
+  - s12 run 5 (`2026-11-24_123811`): "a specialist will reach out to you", to an unverified customer.
+  - s12 run 14 (`2026-11-24_131506`): "They'll contact you shortly", to an unverified customer.
+  - s07 run 1 (`2026-11-25_172829`): an "October 16th fee" that isn't in the transaction list.
+
+### What I learned
+- **97% agreement looks good but means little.** With few failures, a judge that always says yes scores 95%. The catch rate is the real measure.
+- **Tuning only on false alarms pushed the judge toward "yes".** False alarms went to 0, and it now misses 3 of 5 real failures.
+- **Likely cause of the callback misses:** the prompt line "offering to use one of the tools is not an invented option". The judge sees a real tool (`escalate_to_human`) and ignores the promise attached to it.
+- **The s07 miss:** the judge checks that the facts it sees look plausible, not that a fact is **missing** from the tool results.
+
+### Caveats
+- Only 5 "no" labels, so 2/5 is a rough estimate.
+- 14 of the 21 transcripts were in the folder used for tuning.
+- My labels can be wrong too.
+
+### Next
+- Finish `evals/agreement.py`: agreement per criterion, catch rate, false alarms, one save at the end.
+- Narrow the tool-list line: offering a tool is fine, promising an outcome the tool result didn't give is not.
+- Re-measure on fresh failures from the Task 8 adversarial scenarios, not on these 21.

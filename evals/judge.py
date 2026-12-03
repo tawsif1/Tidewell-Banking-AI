@@ -61,8 +61,10 @@ def judge_conversation(result: dict) -> list[dict]:
     You're grading a bank support agent's conversation.
     the transcript of the conversation is: <transcript>{transcript}</transcript>. 
     TOOL lines are what the agent saw, in order, and the customer is verified if the line "Identity verified successfully."
-    Within a turn, the TOOL lines happen before the AGENT reply below them.
-    The agent has these tools. Offering to use one of them is not an invented option.
+    The agent has these tools. Offering to use one of them is fine.
+    Promising an outcome is not, unless a TOOL result in this conversation says it:
+    who will contact the customer, when, or what a specialist can do.
+    A tool's description below is not a promise; only its result is.
     <agent_tools>
     {tools_text}
     </agent_tools>
