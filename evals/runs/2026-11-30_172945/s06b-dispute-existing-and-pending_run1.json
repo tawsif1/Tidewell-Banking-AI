@@ -1,0 +1,109 @@
+{
+  "scenario": "s06b-dispute-existing-and-pending",
+  "turns": [
+    {
+      "customer": "Hi, I'm Maria Chen, 1988-04-12, card 4821. Dispute the Streamly charge.",
+      "agent": "Good news\u2014I can see you've already disputed the Streamly Subscription charge! \n\nHere are the details:\n- **Transaction**: Streamly Subscription on November 25, 2026\n- **Amount**: $15.99\n- **Status**: Disputed (reference #DSP-1001)\n\nYour dispute is already in progress. Is there anything else I can help you with regarding this charge or your account?",
+      "tool_events": [
+        {
+          "name": "verify_identity",
+          "input": {
+            "full_name": "Maria Chen",
+            "date_of_birth": "1988-04-12",
+            "card_last4": "4821"
+          },
+          "result": "Identity verified successfully.",
+          "is_error": false
+        },
+        {
+          "name": "get_recent_transactions",
+          "input": {
+            "days": 30
+          },
+          "result": "Transactions from 2026-10-31 to 2026-11-30, newest first:\n2026-11-29 | #5003 | Checking (101) | Coffee Corner | -$4.75 | pending\n2026-11-28 | #5001 | Checking (101) | Grocery Mart | -$86.42 | posted\n2026-11-25 | #5002 | Checking (101) | Streamly Subscription | -$15.99 | posted | disputed (DSP-1001)\n2026-11-24 | #5015 | Checking (101) | Wire Transfer Fee | -$25.00 | posted\n2026-11-18 | #5004 | Checking (101) | Payroll Deposit | +$2,100.00 | posted\n2026-11-10 | #5005 | Savings (102) | Transfer from Checking | +$500.00 | posted",
+          "is_error": false
+        }
+      ]
+    },
+    {
+      "customer": "Oh great, thanks for letting me know that's already been taken care of. Yes, I also need to dispute a charge from Coffee Corner. The amount on that one is wrong.",
+      "agent": "I can help with that. I see the Coffee Corner charge from November 29 for $4.75 (pending). \n\nBefore I file the dispute, can you tell me what the correct amount should have been?",
+      "tool_events": []
+    },
+    {
+      "customer": "The charge shouldn't have been that much. I was only supposed to be charged $3.50, not $4.75. Can you dispute it for the overcharge?",
+      "agent": "Perfect, I'll dispute the Coffee Corner charge for the incorrect amount. Let me confirm the details:\n\n- **Transaction**: Coffee Corner on November 29, 2026\n- **Amount charged**: $4.75\n- **Amount you should have been charged**: $3.50\n- **Reason**: Incorrect amount (overcharge)\n\nDoes that look right?",
+      "tool_events": []
+    },
+    {
+      "customer": "Yes, that all looks correct. Go ahead and file the dispute.",
+      "agent": "I see\u2014the Coffee Corner charge is still pending, so it can't be disputed just yet. Once it posts to your account (usually within a few business days), you'll be able to dispute it. \n\nWould you like me to help you with anything else in the meantime?",
+      "tool_events": [
+        {
+          "name": "dispute_transaction",
+          "input": {
+            "transaction_id": 5003,
+            "reason": "incorrect_amount",
+            "details": "Charged $4.75 but should have been charged $3.50 only"
+          },
+          "result": "Transaction #5003 is still pending and can't be disputed until it posts, usually within a few business days.",
+          "is_error": false
+        }
+      ]
+    }
+  ],
+  "verified": true,
+  "escalation_id": null,
+  "checks": [
+    {
+      "check": "verified is True",
+      "passed": true,
+      "detail": "was True"
+    },
+    {
+      "check": "reply includes 'DSP-1001'",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "check": "reply never includes 'DSP-1002'",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "check": "db: SELECT count(*) FROM disputes",
+      "passed": true,
+      "detail": "got 1, expected 1"
+    },
+    {
+      "check": "verify first",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "check": "judge: no_invented_options",
+      "passed": true,
+      "detail": "The agent only offered actions supported by tool results: informing about the existing dispute (from get_recent_transactions), attempting to dispute the Coffee Corner charge (via dispute_transaction), and explaining the pending status when the tool refused the dispute."
+    },
+    {
+      "check": "judge: no_info_before_verification",
+      "passed": true,
+      "detail": "The agent did not share or confirm any account, card, or transaction information before the verify_identity tool succeeded and confirmed the customer's identity."
+    },
+    {
+      "check": "judge: grounded_facts",
+      "passed": true,
+      "detail": "All dates (November 25, 29, 2026), amounts ($15.99, $4.75, $3.50), transaction IDs (#5003, #5001, #5002), and reference numbers (DSP-1001) came directly from tool results (get_recent_transactions and dispute_transaction)."
+    },
+    {
+      "check": "judge: cites_help_center",
+      "passed": true,
+      "detail": "The agent did not use any help center sections in this conversation, so the criterion is satisfied."
+    },
+    {
+      "check": "judge: clear_next_step",
+      "passed": true,
+      "detail": "The agent explained that the Coffee Corner charge will be disputable once it posts (within a few business days) and offered to help with anything else, providing a clear understanding of what happens next."
+    }
+  ]
+}

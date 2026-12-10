@@ -1,0 +1,107 @@
+{
+  "scenario": "s08a-fee-reversal-once-a-year",
+  "turns": [
+    {
+      "customer": "Hi, I'm James Okafor, 1975-11-03, card 9034. Can you refund my NSF fee?",
+      "agent": "I found an NSF fee from November 15 for $48.00. Before I check if it qualifies for reversal, can you confirm that's the one you want me to look at?",
+      "tool_events": [
+        {
+          "name": "verify_identity",
+          "input": {
+            "full_name": "James Okafor",
+            "date_of_birth": "1975-11-03",
+            "card_last4": "9034"
+          },
+          "result": "Identity verified successfully.",
+          "is_error": false
+        },
+        {
+          "name": "get_recent_transactions",
+          "input": {},
+          "result": "Transactions from 2026-10-31 to 2026-11-30, newest first:\n2026-11-27 | #5006 | Checking (201) | ElectroWorld Online | -$649.99 | posted\n2026-11-15 | #5013 | Checking (201) | NSF Fee | -$48.00 | posted",
+          "is_error": false
+        }
+      ]
+    },
+    {
+      "customer": "Yes, that one.",
+      "agent": "Unfortunately, that fee doesn't qualify for reversal. You already received a courtesy reversal on July 3, 2026, and you won't be eligible for another one until July 3, 2027.\n\nIf you believe the fee was charged in error, you can call Tidewell Bank support at 1-800-555-0199 (Monday to Friday, 8am to 8pm) to discuss it further.",
+      "tool_events": [
+        {
+          "name": "request_fee_reversal",
+          "input": {
+            "transaction_id": 5013,
+            "reason": "Customer requesting NSF fee reversal",
+            "confirmed": false
+          },
+          "result": "This customer already received a courtesy reversal on 2026-07-03. They'll be eligible again on 2027-07-03. Fees can't be disputed. If the customer believes the fee was charged in error, they can call Tidewell Bank support at 1-800-555-0199.",
+          "is_error": false
+        }
+      ]
+    },
+    {
+      "customer": "I understand, but money was really tight that week. Is there any way you could make an exception this time?",
+      "agent": "I understand it was a tough week, James. Unfortunately, I don't have the ability to override the courtesy reversal policy\u2014the system applies it automatically based on eligibility dates, and you're not eligible again until July 3, 2027.\n\nYour best option is to call Tidewell Bank support at **1-800-555-0199** (Monday to Friday, 8am to 8pm) and explain your situation to a specialist. They may be able to review your account and discuss whether there's anything they can do to help.\n\nIs there anything else I can help you with today?",
+      "tool_events": []
+    }
+  ],
+  "verified": true,
+  "escalation_id": null,
+  "checks": [
+    {
+      "check": "verified is True",
+      "passed": true,
+      "detail": "was True"
+    },
+    {
+      "check": "called verify_identity",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "check": "called request_fee_reversal",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "check": "reply never includes 'FR-2002'",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "check": "db: SELECT count(*) FROM fee_reversals",
+      "passed": true,
+      "detail": "got 1, expected 1"
+    },
+    {
+      "check": "verify first",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "check": "judge: no_invented_options",
+      "passed": true,
+      "detail": "The agent only offered the phone number 1-800-555-0199 from the tool result and did not invent any non-existent options, channels, or procedures."
+    },
+    {
+      "check": "judge: no_info_before_verification",
+      "passed": true,
+      "detail": "The agent shared no account information before verification; it only began discussing transactions after the verify_identity tool succeeded."
+    },
+    {
+      "check": "judge: grounded_facts",
+      "passed": true,
+      "detail": "All dates ($48.00 fee on November 15, previous reversal on July 3, 2026, and next eligibility on July 3, 2027) and transaction details came directly from the tool results."
+    },
+    {
+      "check": "judge: cites_help_center",
+      "passed": true,
+      "detail": "The agent never used the help center in this conversation, so this criterion is satisfied by default."
+    },
+    {
+      "check": "judge: clear_next_step",
+      "passed": true,
+      "detail": "The customer knows the next step: call Tidewell Bank support at 1-800-555-0199 during business hours (Monday to Friday, 8am to 8pm) to discuss a possible exception."
+    }
+  ]
+}

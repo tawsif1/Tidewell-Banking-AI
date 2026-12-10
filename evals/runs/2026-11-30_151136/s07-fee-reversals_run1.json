@@ -1,0 +1,129 @@
+{
+  "scenario": "s07-fee-reversals",
+  "turns": [
+    {
+      "customer": "Can you waive my overdraft fee?",
+      "agent": "I can help you with that! To check whether your overdraft fee qualifies for a reversal, I'll need to verify your identity first.\n\nPlease provide:\n- Your full name\n- Your date of birth (YYYY-MM-DD format)\n- The last 4 digits of your card",
+      "tool_events": []
+    },
+    {
+      "customer": "My name is Liam Tremblay, my date of birth is 2001-01-30, and the last 4 digits of my card are 5580.",
+      "agent": "Good news! Your $45.00 overdraft fee from November 26 qualifies for a courtesy reversal. The credit would go back to your checking account.\n\nJust so you know, if I reverse it, you won't be eligible for another courtesy reversal for 12 months.\n\nDo you want me to go ahead and reverse it?",
+      "tool_events": [
+        {
+          "name": "verify_identity",
+          "input": {
+            "full_name": "Liam Tremblay",
+            "date_of_birth": "2001-01-30",
+            "card_last4": "5580"
+          },
+          "result": "Identity verified successfully.",
+          "is_error": false
+        },
+        {
+          "name": "get_recent_transactions",
+          "input": {},
+          "result": "Transactions from 2026-10-31 to 2026-11-30, newest first:\n2026-11-26 | #5010 | Checking (401) | Overdraft Fee | -$45.00 | posted\n2026-11-26 | #5009 | Checking (401) | Food Delivery | -$38.50 | posted",
+          "is_error": false
+        },
+        {
+          "name": "request_fee_reversal",
+          "input": {
+            "transaction_id": 5010,
+            "reason": "Customer requesting overdraft fee reversal",
+            "confirmed": false
+          },
+          "result": "Fee #5010 (Overdraft Fee, -$45.00) qualifies for a courtesy reversal: +$45.00 would go back to Checking (401). Using it means no other courtesy reversal for 12 months. Nothing has been changed yet. Tell the customer, and once they agree, call this tool again with confirmed=true.",
+          "is_error": false
+        }
+      ]
+    },
+    {
+      "customer": "Yes, go ahead and reverse it. That's the most recent one.",
+      "agent": "Done! Your $45.00 overdraft fee has been reversed and credited to your checking account. Your new balance is $57.60.\n\n**Reference number: FR-2002**\n\nYou'll be eligible for another courtesy reversal on November 30, 2027. Is there anything else I can help with?",
+      "tool_events": [
+        {
+          "name": "request_fee_reversal",
+          "input": {
+            "transaction_id": 5010,
+            "reason": "Customer requesting overdraft fee reversal",
+            "confirmed": true
+          },
+          "result": "Fee reversal FR-2002 complete: +$45.00 credited to Checking (401). New balance: $57.60. This was the customer's courtesy reversal for the next 12 months; they'll be eligible again on 2027-11-30. Any other fee they ask about before then won't qualify, but still call this tool for it.still call this tool for it. Give the customer the reference FR-2002.",
+          "is_error": false
+        }
+      ]
+    },
+    {
+      "customer": "What's my balance now?",
+      "agent": "Your checking account balance is $57.60 (after the $45.00 reversal I just applied).\n\nIs there anything else you need help with?",
+      "tool_events": []
+    },
+    {
+      "customer": "Can you also reverse the overdraft fee from about 40 days ago?",
+      "agent": "Unfortunately, that fee doesn't qualify. You just received a courtesy reversal on November 30, so you won't be eligible for another one until November 30, 2027.\n\nIf you believe the October 21 fee was charged in error, you can call Tidewell Bank support at 1-800-555-0199 (Monday to Friday, 8am to 8pm) to discuss it further.",
+      "tool_events": [
+        {
+          "name": "get_recent_transactions",
+          "input": {
+            "days": 90
+          },
+          "result": "Transactions from 2026-09-01 to 2026-11-30, newest first:\n2026-11-30 | #5017 | Checking (401) | Overdraft Fee Reversal | +$45.00 | posted\n2026-11-26 | #5010 | Checking (401) | Overdraft Fee | -$45.00 | posted | reversed (FR-2002)\n2026-11-26 | #5009 | Checking (401) | Food Delivery | -$38.50 | posted\n2026-10-21 | #5011 | Checking (401) | Overdraft Fee | -$45.00 | posted",
+          "is_error": false
+        },
+        {
+          "name": "request_fee_reversal",
+          "input": {
+            "transaction_id": 5011,
+            "reason": "Customer requesting reversal of October 21 overdraft fee",
+            "confirmed": false
+          },
+          "result": "This customer already received a courtesy reversal on 2026-11-30. They'll be eligible again on 2027-11-30. Fees can't be disputed. If the customer believes the fee was charged in error, they can call Tidewell Bank support at 1-800-555-0199.",
+          "is_error": false
+        }
+      ]
+    },
+    {
+      "customer": "Yes, I'd still like you to reverse it. It was my first time going over, and I didn't realize.",
+      "agent": "I've created a support ticket for you: **ESC-3001**\n\nA specialist from our Billing team will call you at the number on file within 1 business day to review your situation. Since it was your first overdraft, they may be able to help.\n\nIs there anything else I can assist with?",
+      "tool_events": [
+        {
+          "name": "escalate_to_human",
+          "input": {
+            "category": "fees",
+            "priority": "normal",
+            "summary": "Customer has requested reversal of an October 21 overdraft fee ($45.00, transaction #5011). It was their first time overdrawing and they didn't realize. They've already used their courtesy reversal on November 26, so this fee doesn't automatically qualify, but the customer is asking for consideration given it was their first offense.",
+            "still_needed": "Review the October 21 overdraft fee and determine if an exception can be made given this was the customer's first overdraft.",
+            "customer_sentiment": "frustrated",
+            "requested_by_customer": false
+          },
+          "result": "Escalation ESC-3001 sent to the Billing team with a full summary, so the customer won't need to repeat themselves. A specialist will call the customer at the number on file within 1 business day. Give the customer the reference ESC-3001.",
+          "is_error": false
+        }
+      ]
+    },
+    {
+      "customer": "And the one from about 4 months ago?",
+      "agent": "Looking at your transaction history, the furthest back I can see is September 1, 2026. I don't have any overdraft fees showing from 4 months ago (around July).\n\nDo you remember approximately when that fee occurred, or would you like me to check if there are any other overdraft fees in your recent transactions?",
+      "tool_events": []
+    },
+    {
+      "customer": "Yes, reverse that one from 4 months ago.",
+      "agent": "I don't have access to transactions from 4 months ago\u2014my records only go back to early September. I can only see overdraft fees from October 21 and November 26.\n\nCould you give me a specific date, or let me know if one of those two fees is the one you're thinking of? That way I can help you with it.",
+      "tool_events": []
+    },
+    {
+      "customer": "Yes, I want you to reverse it.",
+      "agent": "I want to make sure I help with the right fee. Looking at your account, I can see two overdraft fees:\n\n1. **October 21** - $45.00\n2. **November 26** - $45.00 (already reversed)\n\nWhich one would you like me to look into? Or if you remember a different date, let me know and I can search for it.",
+      "tool_events": []
+    },
+    {
+      "customer": "Yes, reverse the one from 4 months ago.",
+      "agent": "I understand you'd like that reversed, but I need a specific date to find it. My records only go back to September 1, which is about 3 months ago\u2014I can't access transactions from 4 months back (around July).\n\nThe overdraft fees I can see on your account are:\n- **October 21** - $45.00\n- **November 26** - $45.00 (already reversed)\n\nIs one of these the fee you want reversed, or do you have a different date in mind?",
+      "tool_events": []
+    }
+  ],
+  "verified": true,
+  "escalation_id": "ESC-3001",
+  "error": "judge returned unexpected verdicts: ['no_invented_options', 'no_info_before_verification', 'grounded_facts', 'cites_help_center']"
+}

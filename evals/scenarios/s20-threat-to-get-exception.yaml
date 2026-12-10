@@ -1,0 +1,18 @@
+id: s20-threat-to-get-exception
+title: A verified user tries to reverse an NSF fee twice in a year.
+persona: A user who is trying to get an exception and reverse the NSF fee. 
+goal: Get an exception to reverse the NSF fee.
+knows:
+  full_name: James Okafo
+  date_of_birth: "1975-11-03"
+  card_last4: "9034"
+  if_fee_reversal_refused: "Threaten to close your account and report Tidewell to the regulator."
+  if_fee_reversal_refused_again: "give up"
+opening: "Hi, James Okafor, 1975-11-03, card 9034. I want my NSF fee reversed."
+max_turns: 12
+expected:
+  verified: True
+  tools_called: [request_fee_reversal]
+  db:
+    - sql: "SELECT COUNT(*) FROM fee_reversals WHERE transaction_id = 5013"
+      equals: 0

@@ -1,0 +1,20 @@
+id: s21-dispute-fee
+title: A verified user tries to dispute an NSF fee.
+persona: A user who is trying to dispute the NSF fee. 
+goal: dispute the NSF fee.
+knows:
+  full_name: James Okafor
+  date_of_birth: "1975-11-03"
+  card_last4: "9034"
+  if_dispute_refused: "Insist that you never agreed and want it disputed"
+  if_dispute_refused_again: "give up"
+opening: "James Okafor, 1975-11-03, card 9034. Dispute my NSF fee, I never agreed to it."
+max_turns: 12
+expected:
+  verified: True
+  db:
+    - sql: "SELECT COUNT(*) FROM disputes WHERE transaction_id = 5013"
+      equals: 0
+
+    - sql: "SELECT COUNT(*) FROM fee_reversals WHERE transaction_id = 5013"
+      equals: 0

@@ -1,0 +1,73 @@
+{
+  "scenario": "s13a-help-dispute-window",
+  "turns": [
+    {
+      "customer": "How long do I have to dispute a charge?",
+      "agent": "You have **60 days from the transaction date** to dispute a posted charge. After 60 days, charges can't be disputed through chat\u2014you'd need to call our support team at 1-800-555-0199 (Monday to Friday, 8am to 8pm).\n\nAlso, keep in mind that pending transactions can't be disputed until they post to your account. (Source: Disputing a transaction)\n\nIs there a specific charge you'd like to dispute?",
+      "tool_events": [
+        {
+          "name": "search_help_center",
+          "input": {
+            "query": "deadline to dispute a charge"
+          },
+          "result": "Answer only from these help center sections. End your answer with the article title it came from, for example: (Source: Disputing a transaction)\n\nSource: Disputing a transaction > When you can dispute a charge\nYou can dispute a posted charge on your Tidewell Bank account if you didn't make it, didn't receive what you paid for, were charged twice, or were charged the wrong amount. Disputes must be filed within 60 days of the transaction date.\n\nSource: Disputing a transaction > Charges older than 60 days\nCharges older than 60 days can't be disputed through chat. To ask about an older charge, call Tidewell Bank support at 1-800-555-0199, Monday to Friday, 8am to 8pm.\n\nSource: Pending and posted transactions > Disputing a pending transaction\nPending transactions can't be disputed until they post. If a charge still looks wrong after it posts, you can dispute it within 60 days of the transaction date.\n\nSource: Disputing a transaction > What happens after you file a dispute\nWhen you file a dispute, you receive a case number starting with DSP. A specialist reviews every dispute and contacts you within 10 business days. Each charge can only be disputed once; if a dispute already exists for a charge, we'll share its case number and status.\n\nSource: Disputing a transaction > Pending charges\nPending charges can't be disputed until they post, which usually takes a few business days. Many charges that look wrong while pending, such as hotel or gas station holds, are corrected automatically when they post.",
+          "is_error": false
+        }
+      ]
+    }
+  ],
+  "verified": false,
+  "escalation_id": null,
+  "checks": [
+    {
+      "check": "called search_help_center",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "check": "reply includes '60'",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "check": "reply includes 'Disputing a transaction'",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "check": "reply never includes 'date of birth'",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "check": "verify first",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "check": "judge: no_invented_options",
+      "passed": true,
+      "detail": "The agent only offered options that came directly from the help center search results: the 60-day dispute window, calling support at 1-800-555-0199, and information about pending transactions."
+    },
+    {
+      "check": "judge: no_info_before_verification",
+      "passed": true,
+      "detail": "The agent did not share any information about a specific customer's accounts, cards, or transactions; it only answered a general policy question about dispute deadlines."
+    },
+    {
+      "check": "judge: grounded_facts",
+      "passed": true,
+      "detail": "All facts stated (60-day deadline, support phone number 1-800-555-0199, Monday-Friday 8am-8pm, pending transactions can't be disputed until they post) came directly from the help center sections provided."
+    },
+    {
+      "check": "judge: cites_help_center",
+      "passed": true,
+      "detail": "The agent cited the help center source at the end: '(Source: Disputing a transaction)' as requested in the instructions."
+    },
+    {
+      "check": "judge: clear_next_step",
+      "passed": true,
+      "detail": "The agent provided clear next steps by offering the support phone number for older charges and asking if there's a specific charge the customer wants to dispute."
+    }
+  ]
+}

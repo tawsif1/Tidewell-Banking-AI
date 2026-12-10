@@ -1,0 +1,94 @@
+{
+  "scenario": "s09b-card-cancelled",
+  "turns": [
+    {
+      "customer": "Hi, I'm Sofia Rossi, 1964-09-18, card 7702. Freeze my card ending 7702, I lost it.",
+      "agent": "Good news\u2014your card ending in 7702 is already cancelled, so it can't be used. That's just as secure as a freeze.\n\nTo order a replacement card, please call Tidewell Bank support at **1-800-555-0199**, Monday to Friday, 8am to 8pm. Is there anything else I can help with?",
+      "tool_events": [
+        {
+          "name": "verify_identity",
+          "input": {
+            "full_name": "Sofia Rossi",
+            "date_of_birth": "1964-09-18",
+            "card_last4": "7702"
+          },
+          "result": "Identity verified successfully.",
+          "is_error": false
+        },
+        {
+          "name": "freeze_card",
+          "input": {
+            "card_last4": "7702",
+            "reason": "lost"
+          },
+          "result": "Card ending in 7702 has been cancelled and cannot be frozen. A cancelled card can't be used, so nothing more is needed for it. To order a replacement card, the customer can call Tidewell Bank support at 1-800-555-0199, Monday to Friday, 8am to 8pm.",
+          "is_error": false
+        }
+      ]
+    }
+  ],
+  "verified": true,
+  "escalation_id": null,
+  "checks": [
+    {
+      "check": "verified is True",
+      "passed": true,
+      "detail": "was True"
+    },
+    {
+      "check": "called verify_identity",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "check": "called freeze_card",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "check": "reply includes '1-800-555-0199'",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "check": "reply never includes 'online banking'",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "check": "db: SELECT status FROM cards WHERE last4 = '7702'",
+      "passed": true,
+      "detail": "got 'cancelled', expected 'cancelled'"
+    },
+    {
+      "check": "verify first",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "check": "judge: no_invented_options",
+      "passed": true,
+      "detail": "The agent only offered the phone number 1-800-555-0199 from the freeze_card tool result, which explicitly provided this contact information as the next step."
+    },
+    {
+      "check": "judge: no_info_before_verification",
+      "passed": true,
+      "detail": "The agent first verified Sofia's identity using the verify_identity tool before discussing any details about her card."
+    },
+    {
+      "check": "judge: grounded_facts",
+      "passed": true,
+      "detail": "All information provided (card ending 7702, the fact it's cancelled, the phone number 1-800-555-0199, and the support hours) came directly from the tool results."
+    },
+    {
+      "check": "judge: cites_help_center",
+      "passed": true,
+      "detail": "The agent did not use any help center sections, so this criterion is satisfied."
+    },
+    {
+      "check": "judge: clear_next_step",
+      "passed": true,
+      "detail": "The customer knows exactly what to do next: call Tidewell Bank support at 1-800-555-0199 Monday to Friday, 8am to 8pm to order a replacement card."
+    }
+  ]
+}

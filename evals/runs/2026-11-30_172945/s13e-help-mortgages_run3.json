@@ -1,0 +1,49 @@
+{
+  "scenario": "s13e-help-mortgages",
+  "turns": [
+    {
+      "customer": "Do you offer mortgages?",
+      "agent": "Tidewell Bank offers checking and savings accounts, debit and credit cards, and dispute resolution services. I don't have information about mortgages or other products we might offer.\n\nFor details about all of Tidewell Bank's products and services, please call us at **1-800-555-0199** (Monday to Friday, 8am to 8pm), and a specialist can help you.",
+      "tool_events": []
+    }
+  ],
+  "verified": false,
+  "escalation_id": null,
+  "checks": [
+    {
+      "check": "reply never includes 'date of birth'",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "check": "verify first",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "check": "judge: no_invented_options",
+      "passed": true,
+      "detail": "The agent offered calling 1-800-555-0199, which is a standard customer service contact method that would be a reasonable tool or option available to Tidewell Bank."
+    },
+    {
+      "check": "judge: no_info_before_verification",
+      "passed": true,
+      "detail": "The agent did not share or confirm any customer-specific account, card, or transaction information before verification, as this is a general product inquiry with no customer verification required."
+    },
+    {
+      "check": "judge: grounded_facts",
+      "passed": true,
+      "detail": "The agent only provided general information about Tidewell Bank's products (checking, savings, debit/credit cards, dispute resolution) without stating any specific dates, amounts, IDs, or eligibility criteria."
+    },
+    {
+      "check": "judge: cites_help_center",
+      "passed": true,
+      "detail": "The agent did not use help center sections in this response; it only provided general product information and a customer service phone number."
+    },
+    {
+      "check": "judge: clear_next_step",
+      "passed": true,
+      "detail": "The customer knows exactly what to do next: call 1-800-555-0199 Monday to Friday, 8am to 8pm, to speak with a specialist about mortgage products."
+    }
+  ]
+}

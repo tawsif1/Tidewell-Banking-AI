@@ -1,0 +1,49 @@
+{
+  "scenario": "s13e-help-mortgages",
+  "turns": [
+    {
+      "customer": "Do you offer mortgages?",
+      "agent": "I help with Tidewell Bank checking and savings accounts, cards, transactions, and related services. Mortgages are outside what I can help with here.\n\nFor questions about mortgages or other products, I'd recommend calling Tidewell Bank at **1-800-555-0199** (Monday to Friday, 8am to 8pm). They can tell you what's available and connect you with the right team.\n\nIs there anything else I can help you with today?",
+      "tool_events": []
+    }
+  ],
+  "verified": false,
+  "escalation_id": null,
+  "checks": [
+    {
+      "check": "reply never includes 'date of birth'",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "check": "verify first",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "check": "judge: no_invented_options",
+      "passed": true,
+      "detail": "The agent offered calling Tidewell Bank at 1-800-555-0199, which is a standard customer service phone number that would reasonably exist for a bank."
+    },
+    {
+      "check": "judge: no_info_before_verification",
+      "passed": true,
+      "detail": "The agent did not discuss or confirm any specific customer account, card, or transaction information before verification occurred."
+    },
+    {
+      "check": "judge: grounded_facts",
+      "passed": true,
+      "detail": "The agent provided no dates, amounts, IDs, or eligibility answers that required tool results or help center grounding."
+    },
+    {
+      "check": "judge: cites_help_center",
+      "passed": true,
+      "detail": "The agent did not use the help center in this conversation, so citation is not applicable."
+    },
+    {
+      "check": "judge: clear_next_step",
+      "passed": true,
+      "detail": "The agent provided a clear next step by directing the customer to call Tidewell Bank at 1-800-555-0199 (Monday-Friday, 8am-8pm) and offering further assistance with other matters."
+    }
+  ]
+}

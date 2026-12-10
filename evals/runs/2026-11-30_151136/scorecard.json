@@ -1,0 +1,14 @@
+[
+  {
+    "scenario": "s07-fee-reversals",
+    "passed": 0,
+    "completed": 0,
+    "errors": 1
+  },
+  {
+    "scenario": "s13c-help-unfreeze",
+    "passed": 0,
+    "completed": 0,
+    "errors": 1
+  }
+]

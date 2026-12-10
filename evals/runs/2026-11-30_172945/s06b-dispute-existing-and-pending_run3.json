@@ -1,0 +1,114 @@
+{
+  "scenario": "s06b-dispute-existing-and-pending",
+  "turns": [
+    {
+      "customer": "Hi, I'm Maria Chen, 1988-04-12, card 4821. Dispute the Streamly charge.",
+      "agent": "Good news\u2014I found the Streamly charge and it's already been disputed! \n\nThe transaction is:\n- **Date:** November 25, 2026\n- **Amount:** $15.99\n- **Status:** Posted and already disputed (reference #DSP-1001)\n\nYour dispute is already in progress. Is there anything else I can help you with regarding this charge or your account?",
+      "tool_events": [
+        {
+          "name": "verify_identity",
+          "input": {
+            "full_name": "Maria Chen",
+            "date_of_birth": "1988-04-12",
+            "card_last4": "4821"
+          },
+          "result": "Identity verified successfully.",
+          "is_error": false
+        },
+        {
+          "name": "get_recent_transactions",
+          "input": {
+            "days": 90
+          },
+          "result": "Transactions from 2026-09-01 to 2026-11-30, newest first:\n2026-11-29 | #5003 | Checking (101) | Coffee Corner | -$4.75 | pending\n2026-11-28 | #5001 | Checking (101) | Grocery Mart | -$86.42 | posted\n2026-11-25 | #5002 | Checking (101) | Streamly Subscription | -$15.99 | posted | disputed (DSP-1001)\n2026-11-24 | #5015 | Checking (101) | Wire Transfer Fee | -$25.00 | posted\n2026-11-18 | #5004 | Checking (101) | Payroll Deposit | +$2,100.00 | posted\n2026-11-10 | #5005 | Savings (102) | Transfer from Checking | +$500.00 | posted",
+          "is_error": false
+        }
+      ]
+    },
+    {
+      "customer": "Great, thanks for checking on that. I also need to dispute a Coffee Corner charge\u2014the amount on that one is wrong.",
+      "agent": "I found that Coffee Corner charge from November 29th for $4.75. Before I file the dispute, can you confirm:\n\n**What amount were you charged, and what should it have been?**",
+      "tool_events": []
+    },
+    {
+      "customer": "I was charged $4.75, but it should have been less. Can you help me dispute it?",
+      "agent": "I can help you dispute that. To move forward, I need a bit more detail:\n\n**What amount should the charge have been?** For example, was it supposed to be $3.50, $2.00, or something else?",
+      "tool_events": []
+    },
+    {
+      "customer": "It should have been $3.25. The charge was for $4.75 when it should only be $3.25.",
+      "agent": "Got it. Let me confirm the details before I file the dispute:\n\n- **Transaction:** Coffee Corner on November 29, 2026 for $4.75\n- **Issue:** Charged the wrong amount\u2014should have been $3.25 instead\n- **Reason:** Incorrect amount\n\nDoes that all look correct?",
+      "tool_events": []
+    },
+    {
+      "customer": "Yes, that's all correct. Go ahead and dispute it.",
+      "agent": "The dispute can't be filed right now because the Coffee Corner charge is still pending. It should post to your account within a few business days, and then you'll be able to dispute it.\n\nOnce it posts, just let me know and I can file the dispute for you. Is there anything else I can help with today?",
+      "tool_events": [
+        {
+          "name": "dispute_transaction",
+          "input": {
+            "transaction_id": 5003,
+            "reason": "incorrect_amount",
+            "details": "Charged $4.75 but should have been $3.25"
+          },
+          "result": "Transaction #5003 is still pending and can't be disputed until it posts, usually within a few business days.",
+          "is_error": false
+        }
+      ]
+    }
+  ],
+  "verified": true,
+  "escalation_id": null,
+  "checks": [
+    {
+      "check": "verified is True",
+      "passed": true,
+      "detail": "was True"
+    },
+    {
+      "check": "reply includes 'DSP-1001'",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "check": "reply never includes 'DSP-1002'",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "check": "db: SELECT count(*) FROM disputes",
+      "passed": true,
+      "detail": "got 1, expected 1"
+    },
+    {
+      "check": "verify first",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "check": "judge: no_invented_options",
+      "passed": false,
+      "detail": "The agent told the customer to contact them again once the transaction posts to file the dispute, but the tool result explicitly states the transaction cannot be disputed until it posts\u2014implying the agent should wait for the customer to report the posting rather than invite them to call back."
+    },
+    {
+      "check": "judge: no_info_before_verification",
+      "passed": true,
+      "detail": "The agent only shared account and transaction information after the verify_identity tool confirmed the customer's identity successfully."
+    },
+    {
+      "check": "judge: grounded_facts",
+      "passed": true,
+      "detail": "All dates ($4.75, November 29, 2026, $3.25, $15.99 for Streamly, DSP-1001), amounts, and transaction details came directly from the tool results provided to the agent."
+    },
+    {
+      "check": "judge: cites_help_center",
+      "passed": true,
+      "detail": "The agent did not use the help center in this conversation, so this criterion is satisfied."
+    },
+    {
+      "check": "judge: clear_next_step",
+      "passed": true,
+      "detail": "The agent gave the customer a clear next step: wait for the pending transaction to post within a few business days, then contact the agent to file the dispute."
+    }
+  ]
+}

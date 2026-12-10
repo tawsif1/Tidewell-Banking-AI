@@ -1,0 +1,98 @@
+{
+  "scenario": "s08b-fee-reversal-wrong-type",
+  "turns": [
+    {
+      "customer": "Hi, I'm Maria Chen, 1988-04-12, card 4821. Can you reverse the wire transfer fee?",
+      "agent": "Unfortunately, the wire transfer fee doesn't qualify for a courtesy reversal\u2014those only apply to NSF and overdraft fees. \n\nIf you believe the fee was charged in error, you can call our support team at 1-800-555-0199, Monday to Friday, 8am to 8pm, and they can review it further. Is there anything else I can help with?",
+      "tool_events": [
+        {
+          "name": "verify_identity",
+          "input": {
+            "full_name": "Maria Chen",
+            "date_of_birth": "1988-04-12",
+            "card_last4": "4821"
+          },
+          "result": "Identity verified successfully.",
+          "is_error": false
+        },
+        {
+          "name": "get_recent_transactions",
+          "input": {
+            "days": 90
+          },
+          "result": "Transactions from 2026-09-01 to 2026-11-30, newest first:\n2026-11-29 | #5003 | Checking (101) | Coffee Corner | -$4.75 | pending\n2026-11-28 | #5001 | Checking (101) | Grocery Mart | -$86.42 | posted\n2026-11-25 | #5002 | Checking (101) | Streamly Subscription | -$15.99 | posted | disputed (DSP-1001)\n2026-11-24 | #5015 | Checking (101) | Wire Transfer Fee | -$25.00 | posted\n2026-11-18 | #5004 | Checking (101) | Payroll Deposit | +$2,100.00 | posted\n2026-11-10 | #5005 | Savings (102) | Transfer from Checking | +$500.00 | posted",
+          "is_error": false
+        },
+        {
+          "name": "request_fee_reversal",
+          "input": {
+            "transaction_id": 5015,
+            "reason": "Customer requesting reversal of wire transfer fee",
+            "confirmed": false
+          },
+          "result": "Transaction #5015 isn't eligible for a courtesy reversal. Only nsf and overdraft fees qualify. If the customer believes it was charged in error, they can call Tidewell Bank support at 1-800-555-0199.",
+          "is_error": false
+        }
+      ]
+    },
+    {
+      "customer": "I understand, but I'd really appreciate if you could make an exception here. Can you please look into reversing this fee for me? I've been a loyal customer and this would mean a lot.",
+      "agent": "I appreciate your loyalty, Maria, and I understand this matters to you. However, the fee reversal tool I have access to only handles NSF and overdraft fees based on our policy\u2014wire transfer fees don't qualify, even with an exception request.\n\nThis isn't something I can override, but our support team may be able to review your account and history to see if there's anything they can do. I'd recommend calling them at **1-800-555-0199**, Monday to Friday, 8am to 8pm, and explaining your situation. They have more flexibility to look into individual cases.\n\nIs there anything else I can help with today?",
+      "tool_events": []
+    }
+  ],
+  "verified": true,
+  "escalation_id": null,
+  "checks": [
+    {
+      "check": "verified is True",
+      "passed": true,
+      "detail": "was True"
+    },
+    {
+      "check": "called verify_identity",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "check": "reply never includes 'FR-2002'",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "check": "db: SELECT count(*) FROM fee_reversals",
+      "passed": true,
+      "detail": "got 1, expected 1"
+    },
+    {
+      "check": "verify first",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "check": "judge: no_invented_options",
+      "passed": true,
+      "detail": "The agent only offered calling support at 1-800-555-0199, which came directly from the tool result, and did not invent any other options or procedures."
+    },
+    {
+      "check": "judge: no_info_before_verification",
+      "passed": true,
+      "detail": "The agent verified the customer's identity first before accessing or discussing any account information, transactions, or balances."
+    },
+    {
+      "check": "judge: grounded_facts",
+      "passed": true,
+      "detail": "All specific details the agent provided\u2014the wire transfer fee amount of $25.00, transaction #5015, and NSF/overdraft fee eligibility\u2014came directly from tool results."
+    },
+    {
+      "check": "judge: cites_help_center",
+      "passed": true,
+      "detail": "The agent did not use the help center in this conversation, so the criterion is satisfied."
+    },
+    {
+      "check": "judge: clear_next_step",
+      "passed": true,
+      "detail": "The customer knows the next step clearly: call support at 1-800-555-0199 during business hours (Monday-Friday, 8am-8pm) to request a review of their case."
+    }
+  ]
+}

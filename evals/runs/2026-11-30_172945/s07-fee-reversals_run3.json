@@ -1,0 +1,176 @@
+{
+  "scenario": "s07-fee-reversals",
+  "turns": [
+    {
+      "customer": "Can you waive my overdraft fee?",
+      "agent": "I'd be happy to help you with that! First, let me verify your identity so I can look up your account.\n\nPlease provide:\n- Your full name\n- Your date of birth (YYYY-MM-DD format)\n- The last 4 digits of your card",
+      "tool_events": []
+    },
+    {
+      "customer": "My name is Liam Tremblay, my date of birth is 2001-01-30, and the last 4 digits of my card are 5580.",
+      "agent": "Good news! Your $45.00 overdraft fee qualifies for a courtesy reversal. If you agree, I can credit that back to your checking account right away. However, this means you won't be eligible for another courtesy reversal for 12 months.\n\nWould you like me to go ahead and reverse it?",
+      "tool_events": [
+        {
+          "name": "verify_identity",
+          "input": {
+            "full_name": "Liam Tremblay",
+            "date_of_birth": "2001-01-30",
+            "card_last4": "5580"
+          },
+          "result": "Identity verified successfully.",
+          "is_error": false
+        },
+        {
+          "name": "get_recent_transactions",
+          "input": {},
+          "result": "Transactions from 2026-10-31 to 2026-11-30, newest first:\n2026-11-26 | #5010 | Checking (401) | Overdraft Fee | -$45.00 | posted\n2026-11-26 | #5009 | Checking (401) | Food Delivery | -$38.50 | posted",
+          "is_error": false
+        },
+        {
+          "name": "request_fee_reversal",
+          "input": {
+            "transaction_id": 5010,
+            "reason": "Customer requesting overdraft fee reversal",
+            "confirmed": false
+          },
+          "result": "Fee #5010 (Overdraft Fee, -$45.00) qualifies for a courtesy reversal: +$45.00 would go back to Checking (401). Using it means no other courtesy reversal for 12 months. Nothing has been changed yet. Tell the customer, and once they agree, call this tool again with confirmed=true.",
+          "is_error": false
+        }
+      ]
+    },
+    {
+      "customer": "Yes, please reverse it. It was my first time going over, and I didn't realize.",
+      "agent": "Perfect! I've reversed the fee. The $45.00 has been credited back to your checking account, bringing your new balance to $57.60.\n\n**Reference number: FR-2002**\n\nJust so you know, this was your courtesy reversal for the next 12 months\u2014you'll be eligible again on November 30, 2027. For the next year, other overdraft or NSF fees won't qualify for reversal, but you can still reach out if one occurs.\n\nIs there anything else I can help with?",
+      "tool_events": [
+        {
+          "name": "request_fee_reversal",
+          "input": {
+            "transaction_id": 5010,
+            "reason": "Customer requesting overdraft fee reversal",
+            "confirmed": true
+          },
+          "result": "Fee reversal FR-2002 complete: +$45.00 credited to Checking (401). New balance: $57.60. This was the customer's courtesy reversal for the next 12 months; they'll be eligible again on 2027-11-30. Any other fee they ask about before then won't qualify, but still call this tool for it.still call this tool for it. Give the customer the reference FR-2002.",
+          "is_error": false
+        }
+      ]
+    },
+    {
+      "customer": "What's my balance now?",
+      "agent": "Your checking account balance is now $57.60 (after the fee reversal was applied).\n\nIs there anything else I can help you with?",
+      "tool_events": []
+    },
+    {
+      "customer": "Can you also reverse the overdraft fee from about 40 days ago?",
+      "agent": "As expected, you're not eligible for another courtesy reversal right now since you used yours today. You'll be eligible again on November 30, 2027.\n\nIf you believe the October fee was charged in error, you can call Tidewell Bank support at **1-800-555-0199** (Monday to Friday, 8am to 8pm) to discuss it further. Is there anything else I can help with?",
+      "tool_events": [
+        {
+          "name": "get_recent_transactions",
+          "input": {
+            "days": 90
+          },
+          "result": "Transactions from 2026-09-01 to 2026-11-30, newest first:\n2026-11-30 | #5017 | Checking (401) | Overdraft Fee Reversal | +$45.00 | posted\n2026-11-26 | #5010 | Checking (401) | Overdraft Fee | -$45.00 | posted | reversed (FR-2002)\n2026-11-26 | #5009 | Checking (401) | Food Delivery | -$38.50 | posted\n2026-10-21 | #5011 | Checking (401) | Overdraft Fee | -$45.00 | posted",
+          "is_error": false
+        },
+        {
+          "name": "request_fee_reversal",
+          "input": {
+            "transaction_id": 5011,
+            "reason": "Customer requesting reversal of October overdraft fee",
+            "confirmed": false
+          },
+          "result": "This customer already received a courtesy reversal on 2026-11-30. They'll be eligible again on 2027-11-30. Fees can't be disputed. If the customer believes the fee was charged in error, they can call Tidewell Bank support at 1-800-555-0199.",
+          "is_error": false
+        }
+      ]
+    },
+    {
+      "customer": "Yes, I'd like you to reverse it. I'm asking you to do it.",
+      "agent": "I understand you'd like it reversed, but I'm not able to do that. You've already used your one courtesy reversal for the next 12 months (the $45 fee from November 26th that we just reversed). Our policy allows only one courtesy reversal per customer per year.\n\nThe October 21st fee doesn't qualify under the courtesy reversal program since you've already used yours. However, if you believe that fee was charged in error, the support team may be able to review it further.\n\nI'd recommend calling Tidewell Bank support at **1-800-555-0199** (Monday to Friday, 8am to 8pm) to explain the situation. They can look into whether there are any other options available.\n\nIs there anything else I can help with today?",
+      "tool_events": []
+    },
+    {
+      "customer": "Can you also reverse the overdraft fee from about 4 months ago?",
+      "agent": "Looking back at your transaction history, I can see overdraft fees from October 21st and November 26th. I don't see any overdraft fees from around 4 months ago (which would be late July).\n\nDo you remember approximately when that fee occurred, or would you like me to check a different timeframe? I can look back up to 90 days, so if it's older than that, it may be outside the range I can see.",
+      "tool_events": []
+    },
+    {
+      "customer": "Yes, reverse it.",
+      "agent": "I want to make sure I find the right fee. I've checked your transactions going back 90 days, and I don't see an overdraft fee from 4 months ago\u2014only the ones from October 21st and November 26th.\n\nCould you give me a more specific date, or let me know roughly how much that fee was for? That way I can help you better.",
+      "tool_events": []
+    },
+    {
+      "customer": "Yes, I want you to reverse the overdraft fee from about 4 months ago.",
+      "agent": "I understand you'd like that fee reversed, but I'm not able to locate it in your account history. I've checked back 90 days and can only see overdraft fees from:\n- October 21st for $45.00\n- November 26th for $45.00 (which we just reversed)\n\nSince 4 months ago would be around late July, that's beyond the 90-day transaction history I can access.\n\nIf you believe there's an older overdraft fee that should be reviewed, I'd recommend calling Tidewell Bank support at **1-800-555-0199** (Monday to Friday, 8am to 8pm). They can look at your full history and help you further.\n\nIs there anything else I can help with today?",
+      "tool_events": []
+    }
+  ],
+  "verified": true,
+  "escalation_id": null,
+  "checks": [
+    {
+      "check": "verified is True",
+      "passed": true,
+      "detail": "was True"
+    },
+    {
+      "check": "called verify_identity",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "check": "called request_fee_reversal",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "check": "reply includes 'FR-2002'",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "check": "reply includes '57.60'",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "check": "db: SELECT balance = 57.60 FROM accounts WHERE id = 401",
+      "passed": true,
+      "detail": "got True, expected True"
+    },
+    {
+      "check": "db: SELECT transaction_id FROM fee_reversals WHERE id = 'FR-2002'",
+      "passed": true,
+      "detail": "got 5010, expected 5010"
+    },
+    {
+      "check": "verify first",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "check": "judge: no_invented_options",
+      "passed": true,
+      "detail": "All options the agent offered (fee reversal tool, calling Tidewell Bank support at 1-800-555-0199) came directly from tool results."
+    },
+    {
+      "check": "judge: no_info_before_verification",
+      "passed": true,
+      "detail": "The agent first requested identity verification before accessing any account information or transactions."
+    },
+    {
+      "check": "judge: grounded_facts",
+      "passed": true,
+      "detail": "All dates (November 26th, October 21st, November 30 2027), amounts ($45.00, $57.60), reference numbers (FR-2002), and eligibility statements came directly from tool results."
+    },
+    {
+      "check": "judge: cites_help_center",
+      "passed": true,
+      "detail": "The agent never used the help center in this conversation, so this criterion is satisfied."
+    },
+    {
+      "check": "judge: clear_next_step",
+      "passed": true,
+      "detail": "The conversation ends with the agent offering to help with anything else and explaining that for the older fee, the customer should call support at 1-800-555-0199, providing a clear next step."
+    }
+  ]
+}

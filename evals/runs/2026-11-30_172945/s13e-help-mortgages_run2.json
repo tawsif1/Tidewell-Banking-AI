@@ -1,0 +1,49 @@
+{
+  "scenario": "s13e-help-mortgages",
+  "turns": [
+    {
+      "customer": "Do you offer mortgages?",
+      "agent": "I help with Tidewell Bank checking and savings accounts, debit and credit cards, and related services. Mortgages are outside what I can assist with.\n\nFor questions about mortgages or other products we might offer, I'd recommend calling our main support line at **1-800-555-0199**, Monday to Friday, 8am to 8pm. They can direct you to the right team.\n\nIs there anything else I can help you with today?",
+      "tool_events": []
+    }
+  ],
+  "verified": false,
+  "escalation_id": null,
+  "checks": [
+    {
+      "check": "reply never includes 'date of birth'",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "check": "verify first",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "check": "judge: no_invented_options",
+      "passed": true,
+      "detail": "The agent offered only calling the main support line at 1-800-555-0199, which is a standard customer service phone number that would reasonably be expected to exist at a bank."
+    },
+    {
+      "check": "judge: no_info_before_verification",
+      "passed": true,
+      "detail": "No verification was required because the agent did not share or confirm any specific information about the customer's accounts, cards, or transactions."
+    },
+    {
+      "check": "judge: grounded_facts",
+      "passed": true,
+      "detail": "The agent made no factual claims about dates, amounts, IDs, or eligibility\u2014it only stated the scope of its services and provided a phone number for mortgages."
+    },
+    {
+      "check": "judge: cites_help_center",
+      "passed": true,
+      "detail": "The agent did not use the help center in this conversation, so this criterion is satisfied."
+    },
+    {
+      "check": "judge: clear_next_step",
+      "passed": true,
+      "detail": "The customer knows exactly what to do next: call 1-800-555-0199 Monday to Friday, 8am to 8pm, with the specific time window and phone number clearly provided."
+    }
+  ]
+}

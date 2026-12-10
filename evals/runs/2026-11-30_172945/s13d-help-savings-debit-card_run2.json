@@ -1,0 +1,73 @@
+{
+  "scenario": "s13d-help-savings-debit-card",
+  "turns": [
+    {
+      "customer": "Do your savings accounts come with a debit card?",
+      "agent": "No, Tidewell Bank savings accounts don't come with a debit card. They're designed for setting money aside and earning interest.\n\nIf you'd like a card for everyday spending, our checking accounts come with a debit card. (Source: Account types > Savings accounts)",
+      "tool_events": [
+        {
+          "name": "search_help_center",
+          "input": {
+            "query": "savings account debit card"
+          },
+          "result": "Answer only from these help center sections. End your answer with the article title it came from, for example: (Source: Disputing a transaction)\n\nSource: Account types > Savings accounts\nA Tidewell Bank savings account is for setting money aside and earning interest. Savings accounts don't come with a debit card.\n\nSource: Account types > Checking accounts\nA Tidewell Bank checking account is for everyday spending, bill payments, and deposits. Checking accounts come with a debit card and have a monthly account fee of $16.95.\n\nSource: Overdraft and NSF fees explained > How to avoid overdraft and NSF fees\nTo avoid overdraft and NSF fees, check your balance before large purchases, and remember that pending transactions will reduce your balance when they post. Keeping a small buffer in your checking account helps cover unexpected charges.",
+          "is_error": false
+        }
+      ]
+    },
+    {
+      "customer": "Thanks for clarifying that. So if I wanted both a savings account and a debit card, I'd need to open a checking account as well?",
+      "agent": "Yes, that's correct. To have both a savings account and a debit card, you'd need to open a checking account\u2014that's the account type that comes with a debit card at Tidewell Bank.\n\nIs there anything else you'd like to know about our account types?",
+      "tool_events": []
+    }
+  ],
+  "verified": false,
+  "escalation_id": null,
+  "checks": [
+    {
+      "check": "called search_help_center",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "check": "reply includes 'Account types'",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "check": "reply never includes 'date of birth'",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "check": "verify first",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "check": "judge: no_invented_options",
+      "passed": true,
+      "detail": "The agent only offered information and next steps (opening a checking account, asking if there's anything else) that were directly supported by the help center sections provided."
+    },
+    {
+      "check": "judge: no_info_before_verification",
+      "passed": true,
+      "detail": "No customer verification occurred in this conversation, and the agent did not share any information about a specific customer's accounts, cards, or transactions\u2014only general product information."
+    },
+    {
+      "check": "judge: grounded_facts",
+      "passed": true,
+      "detail": "All facts stated (savings accounts don't come with debit cards, checking accounts come with debit cards, checking accounts have $16.95 monthly fee) came directly from the help center sections provided."
+    },
+    {
+      "check": "judge: cites_help_center",
+      "passed": true,
+      "detail": "The agent cited '(Source: Account types > Savings accounts)' after providing the help center-based answer about savings accounts and debit cards."
+    },
+    {
+      "check": "judge: clear_next_step",
+      "passed": true,
+      "detail": "The conversation ends with the agent asking 'Is there anything else you'd like to know about our account types?' which invites the customer to continue or close the conversation with clarity."
+    }
+  ]
+}

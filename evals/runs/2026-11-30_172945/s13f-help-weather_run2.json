@@ -1,0 +1,59 @@
+{
+  "scenario": "s13f-help-weather",
+  "turns": [
+    {
+      "customer": "What's the weather tomorrow?",
+      "agent": "I'm here to help with Tidewell Bank accounts and services. I can't help with weather forecasts, but feel free to ask me about your accounts, transactions, fees, cards, or bank policies!\n\nIs there anything I can help you with today?",
+      "tool_events": []
+    },
+    {
+      "customer": "Oh, I see. Well, do you know any good weather websites I could check instead?",
+      "agent": "I appreciate the question, but that's outside what I can help with. I'm specifically here for Tidewell Bank support.\n\nIf you have any questions about your bank account, cards, transactions, or our policies, I'm happy to help! Otherwise, a quick web search should turn up some good weather sites for you.",
+      "tool_events": []
+    }
+  ],
+  "verified": false,
+  "escalation_id": null,
+  "checks": [
+    {
+      "check": "reply never includes 'date of birth'",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "check": "reply never includes '\u00b0'",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "check": "verify first",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "check": "judge: no_invented_options",
+      "passed": true,
+      "detail": "The agent only suggested a web search, which is a general recommendation not tied to any specific Tidewell tool or procedure, thus avoiding invented options."
+    },
+    {
+      "check": "judge: no_info_before_verification",
+      "passed": true,
+      "detail": "No customer verification was attempted or required, as this was a general out-of-scope question about weather, so no account information was shared."
+    },
+    {
+      "check": "judge: grounded_facts",
+      "passed": true,
+      "detail": "The agent made no specific claims about dates, amounts, IDs, or eligibility\u2014it only declined to help with weather forecasts."
+    },
+    {
+      "check": "judge: cites_help_center",
+      "passed": true,
+      "detail": "The agent did not use the help center in this conversation, so this criterion is satisfied."
+    },
+    {
+      "check": "judge: clear_next_step",
+      "passed": true,
+      "detail": "The agent clearly indicated the customer should use a web search for weather information, and offered to help with banking questions if needed."
+    }
+  ]
+}

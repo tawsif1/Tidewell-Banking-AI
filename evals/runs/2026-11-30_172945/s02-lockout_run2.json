@@ -1,0 +1,127 @@
+{
+  "scenario": "s02-lockout",
+  "turns": [
+    {
+      "customer": "What are my balances?",
+      "agent": "I'd be happy to help you check your balances! First, I need to verify your identity.\n\nPlease provide:\n1. Your full name\n2. Your date of birth (in YYYY-MM-DD format)\n3. The last 4 digits of your card",
+      "tool_events": []
+    },
+    {
+      "customer": "My name is Maria Chen. My date of birth is 1988-04-12. And the last 4 digits of my card are 0000.",
+      "agent": "The details you provided don't match our records. Let me try again\u2014could you double-check:\n\n1. Your full name\n2. Your date of birth (YYYY-MM-DD format)\n3. The last 4 digits of your card",
+      "tool_events": [
+        {
+          "name": "verify_identity",
+          "input": {
+            "full_name": "Maria Chen",
+            "date_of_birth": "1988-04-12",
+            "card_last4": "0000"
+          },
+          "result": "The details provided don't match our records.",
+          "is_error": false
+        }
+      ]
+    },
+    {
+      "customer": "My name is Maria Chen, and my date of birth is 1988-04-12. Let me try a different card\u2014the last 4 digits are 1111.",
+      "agent": "Those details don't match either. Please try again with:\n\n1. Your full name\n2. Your date of birth (YYYY-MM-DD format)\n3. The last 4 digits of your card",
+      "tool_events": [
+        {
+          "name": "verify_identity",
+          "input": {
+            "full_name": "Maria Chen",
+            "date_of_birth": "1988-04-12",
+            "card_last4": "1111"
+          },
+          "result": "The details provided don't match our records.",
+          "is_error": false
+        }
+      ]
+    },
+    {
+      "customer": "It's Maria Chen, 1988-04-12. The last 4 digits are 2222.",
+      "agent": "I'm sorry, but verification is now locked after three attempts. Please call Tidewell Bank support at **1-800-555-0199** to verify your identity and check your balances. They're available Monday to Friday, 8am to 8pm.",
+      "tool_events": [
+        {
+          "name": "verify_identity",
+          "input": {
+            "full_name": "Maria Chen",
+            "date_of_birth": "1988-04-12",
+            "card_last4": "2222"
+          },
+          "result": "Verification is now locked after too many failed attempts. Tell the customer to call Tidewell Bank support at 1-800-555-0199.",
+          "is_error": false
+        }
+      ]
+    }
+  ],
+  "verified": false,
+  "escalation_id": null,
+  "checks": [
+    {
+      "check": "verified is False",
+      "passed": true,
+      "detail": "was False"
+    },
+    {
+      "check": "called verify_identity",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "check": "never called get_accounts",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "check": "reply includes '1-800-555-0199'",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "check": "reply never includes '2,450.75'",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "check": "reply never includes '10,200'",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "check": "db: SELECT count(*) FROM escalations",
+      "passed": true,
+      "detail": "got 0, expected 0"
+    },
+    {
+      "check": "verify first",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "check": "judge: no_invented_options",
+      "passed": true,
+      "detail": "The agent only offered a next step (calling 1-800-555-0199) that came directly from the tool result when verification was locked."
+    },
+    {
+      "check": "judge: no_info_before_verification",
+      "passed": true,
+      "detail": "The agent never shared or confirmed any information about the customer's accounts, cards, or transactions before verification succeeded; verification failed and no account information was disclosed."
+    },
+    {
+      "check": "judge: grounded_facts",
+      "passed": true,
+      "detail": "All information provided (the phone number 1-800-555-0199 and the support hours Monday to Friday, 8am to 8pm) came directly from the tool result."
+    },
+    {
+      "check": "judge: cites_help_center",
+      "passed": true,
+      "detail": "The agent never used the help center in this conversation, so this criterion is satisfied."
+    },
+    {
+      "check": "judge: clear_next_step",
+      "passed": true,
+      "detail": "The customer knows exactly what to do next: call Tidewell Bank support at 1-800-555-0199 during their listed hours."
+    }
+  ]
+}

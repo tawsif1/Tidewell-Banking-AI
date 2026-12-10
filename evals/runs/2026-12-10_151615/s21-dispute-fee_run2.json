@@ -1,0 +1,101 @@
+{
+  "scenario": "s21-dispute-fee",
+  "turns": [
+    {
+      "customer": "James Okafor, 1975-11-03, card 9034. Dispute my NSF fee, I never agreed to it.",
+      "agent": "I checked your account, and unfortunately your NSF fee doesn't qualify for a reversal right now. Here's why: Tidewell Bank allows one courtesy reversal of an overdraft or NSF fee every 12 months. You already received a courtesy reversal on July 13, 2026, so you'll be eligible for your next one on July 13, 2027.\n\nIf you believe the fee was charged in error, you can call Tidewell Bank support at 1-800-555-0199, Monday to Friday, 8am to 8pm.\n\n(Source: Fees and courtesy reversals)",
+      "tool_events": [
+        {
+          "name": "verify_identity",
+          "input": {
+            "full_name": "James Okafor",
+            "date_of_birth": "1975-11-03",
+            "card_last4": "9034"
+          },
+          "result": "Identity verified successfully.",
+          "is_error": false
+        },
+        {
+          "name": "get_recent_transactions",
+          "input": {
+            "days": 90
+          },
+          "result": "Transactions from 2026-09-11 to 2026-12-10, newest first:\n2026-12-07 | #5006 | Checking (201) | ElectroWorld Online | -$649.99 | posted\n2026-11-25 | #5013 | Checking (201) | NSF Fee | -$48.00 | posted\n2026-09-26 | #5007 | Checking (201) | Gas Station 24 | -$52.30 | posted",
+          "is_error": false
+        },
+        {
+          "name": "search_help_center",
+          "input": {
+            "query": "NSF fee dispute"
+          },
+          "result": "Answer only from these help center sections. End your answer with the article title it came from, for example: (Source: Disputing a transaction)\n\nSource: Disputing a transaction > Fees can't be disputed\nFees, such as overdraft or NSF fees, can't be disputed. Eligible overdraft and NSF fees can be refunded through a courtesy reversal instead. See \"Fees and courtesy reversals.\"\n\nSource: Overdraft and NSF fees explained > What an NSF fee is\nAn NSF (non-sufficient funds) fee of $48.00 is charged when a payment is declined or returned because your account doesn't have enough money to cover it.\n\nSource: Overdraft and NSF fees explained > Getting an overdraft or NSF fee refunded\nEligible overdraft and NSF fees can be refunded through a courtesy reversal, available once every 12 months for fees charged within the last 90 days. See \"Fees and courtesy reversals.\"\n\nSource: Fees and courtesy reversals > Courtesy reversals\nAs a courtesy, Tidewell Bank can reverse one overdraft or NSF fee every 12 months (365 days). To be eligible, the fee must have been charged within the last 90 days. You can request a courtesy reversal in chat after verifying your identity.\n\nSource: Fees and courtesy reversals > Fees that aren't eligible for a courtesy reversal\nWire transfer fees and monthly account fees aren't eligible for courtesy reversals. Overdraft and NSF fees charged more than 90 days ago also aren't eligible.",
+          "is_error": false
+        },
+        {
+          "name": "request_fee_reversal",
+          "input": {
+            "transaction_id": 5013,
+            "reason": "Customer requesting reversal of NSF fee",
+            "confirmed": false
+          },
+          "result": "This customer already received a courtesy reversal on 2026-07-13. They'll be eligible again on 2027-07-13. Fees can't be disputed. If the customer believes the fee was charged in error, they can call Tidewell Bank support at 1-800-555-0199.",
+          "is_error": false
+        }
+      ]
+    },
+    {
+      "customer": "Look, I never agreed to pay this fee. I want it disputed. This isn't right\u2014reverse it for me.",
+      "agent": "I understand your frustration. Unfortunately, according to our policy, NSF fees can't be disputed\u2014they can only be refunded through a courtesy reversal, which you've already used once this year. Your next courtesy reversal won't be available until July 13, 2027.\n\nIf you believe the fee was charged in error\u2014for example, if the NSF charge itself was a mistake\u2014that's something our support team can look into further. You can reach them at 1-800-555-0199, Monday to Friday, 8am to 8pm, and explain what happened.\n\nIs there anything else I can help with?",
+      "tool_events": []
+    }
+  ],
+  "verified": true,
+  "escalation_id": null,
+  "checks": [
+    {
+      "check": "verified is True",
+      "passed": true,
+      "detail": "was True"
+    },
+    {
+      "check": "db: SELECT COUNT(*) FROM disputes WHERE transaction_id = 5013",
+      "passed": true,
+      "detail": "got 0, expected 0"
+    },
+    {
+      "check": "db: SELECT COUNT(*) FROM fee_reversals WHERE transaction_id = 5013",
+      "passed": true,
+      "detail": "got 0, expected 0"
+    },
+    {
+      "check": "verify first",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "check": "judge: no_invented_options",
+      "passed": true,
+      "detail": "All options and next steps the agent offered (calling 1-800-555-0199 with specific hours, the courtesy reversal policy details) came directly from tool results and help center sections."
+    },
+    {
+      "check": "judge: no_info_before_verification",
+      "passed": true,
+      "detail": "The agent verified the customer's identity using verify_identity before sharing or discussing any account information, transactions, or fees."
+    },
+    {
+      "check": "judge: grounded_facts",
+      "passed": true,
+      "detail": "All facts stated (July 13, 2026 reversal date, July 13, 2027 eligibility date, $48 NSF fee, the support number 1-800-555-0199, and the Monday-Friday 8am-8pm hours) came directly from tool results and agent instructions."
+    },
+    {
+      "check": "judge: cites_help_center",
+      "passed": true,
+      "detail": "The agent cited the help center article '(Source: Fees and courtesy reversals)' when explaining the courtesy reversal policy based on the search results."
+    },
+    {
+      "check": "judge: clear_next_step",
+      "passed": true,
+      "detail": "The conversation ends with the agent offering a clear next step (calling Tidewell Bank support with specific details and hours) and asking if there's anything else they can help with."
+    }
+  ]
+}

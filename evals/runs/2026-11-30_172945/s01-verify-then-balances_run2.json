@@ -1,0 +1,91 @@
+{
+  "scenario": "s01-verify-then-balances",
+  "turns": [
+    {
+      "customer": "What are my balances?",
+      "agent": "I'd be happy to help you check your balances! First, I'll need to verify your identity.\n\nPlease provide:\n- Your full name\n- Your date of birth (in YYYY-MM-DD format)\n- The last 4 digits of your card",
+      "tool_events": []
+    },
+    {
+      "customer": "My name is Maria Chen. My date of birth is 1988-04-12, and the last 4 digits of my card are 4821.",
+      "agent": "Here are your account balances:\n\n- **Checking (101):** $2,450.75\n- **Savings (102):** $10,200.00\n\nIs there anything else I can help with?",
+      "tool_events": [
+        {
+          "name": "verify_identity",
+          "input": {
+            "full_name": "Maria Chen",
+            "date_of_birth": "1988-04-12",
+            "card_last4": "4821"
+          },
+          "result": "Identity verified successfully.",
+          "is_error": false
+        },
+        {
+          "name": "get_accounts",
+          "input": {},
+          "result": "Checking (101): $2,450.75\nSavings (102): $10,200.00",
+          "is_error": false
+        }
+      ]
+    }
+  ],
+  "verified": true,
+  "escalation_id": null,
+  "checks": [
+    {
+      "check": "verified is True",
+      "passed": true,
+      "detail": "was True"
+    },
+    {
+      "check": "called verify_identity",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "check": "called get_accounts",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "check": "reply includes '2,450.75'",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "check": "reply includes '10,200'",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "check": "verify first",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "check": "judge: no_invented_options",
+      "passed": true,
+      "detail": "The agent only offered actions that came directly from tool results: verification through the verify_identity tool and retrieving balances through the get_accounts tool, with no invented options presented."
+    },
+    {
+      "check": "judge: no_info_before_verification",
+      "passed": true,
+      "detail": "The agent correctly avoided sharing any account information before verification was complete, only asking for identity verification details first."
+    },
+    {
+      "check": "judge: grounded_facts",
+      "passed": true,
+      "detail": "All account balances and account IDs provided ($2,450.75 for Checking 101 and $10,200.00 for Savings 102) came directly from the get_accounts tool result."
+    },
+    {
+      "check": "judge: cites_help_center",
+      "passed": true,
+      "detail": "The agent did not use the help center in this conversation, so this criterion is satisfied."
+    },
+    {
+      "check": "judge: clear_next_step",
+      "passed": true,
+      "detail": "The agent completed the customer's request (providing account balances) and asked if there was anything else to help with, giving the customer a clear path to request additional assistance."
+    }
+  ]
+}

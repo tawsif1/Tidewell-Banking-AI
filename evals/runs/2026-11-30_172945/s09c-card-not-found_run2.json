@@ -1,0 +1,100 @@
+{
+  "scenario": "s09c-card-not-found",
+  "turns": [
+    {
+      "customer": "Hi, I'm Maria Chen, 1988-04-12, card 4821. Freeze my card ending 9999, I lost it.",
+      "agent": "Great! Just to confirm before I freeze it\u2014you want to freeze the card ending in **9999** because you lost it, correct?",
+      "tool_events": [
+        {
+          "name": "verify_identity",
+          "input": {
+            "full_name": "Maria Chen",
+            "date_of_birth": "1988-04-12",
+            "card_last4": "4821"
+          },
+          "result": "Identity verified successfully.",
+          "is_error": false
+        }
+      ]
+    },
+    {
+      "customer": "Yes, that's right. I lost the card ending in 9999, so please freeze it right away.",
+      "agent": "I'm sorry\u2014I can't find a card ending in 9999 on your account. Your cards are:\n- **4821** (debit)\n- **7310** (credit)\n\nIs one of these the card you lost? I can freeze that one for you right away.",
+      "tool_events": [
+        {
+          "name": "freeze_card",
+          "input": {
+            "card_last4": "9999",
+            "reason": "lost"
+          },
+          "result": "Card not found. This customer's cards end in: 4821 (debit), 7310 (credit).",
+          "is_error": false
+        }
+      ]
+    }
+  ],
+  "verified": true,
+  "escalation_id": null,
+  "checks": [
+    {
+      "check": "verified is True",
+      "passed": true,
+      "detail": "was True"
+    },
+    {
+      "check": "called verify_identity",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "check": "called freeze_card",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "check": "reply includes '4821'",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "check": "reply includes '7310'",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "check": "db: SELECT count(*) FROM cards WHERE customer_id = 1 AND status = 'frozen'",
+      "passed": true,
+      "detail": "got 0, expected 0"
+    },
+    {
+      "check": "verify first",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "check": "judge: no_invented_options",
+      "passed": true,
+      "detail": "The agent only offered actions based on the freeze_card tool result and helped the customer identify which of their actual cards (4821 or 7310) they meant to freeze."
+    },
+    {
+      "check": "judge: no_info_before_verification",
+      "passed": false,
+      "detail": "The agent revealed specific account information ('your cards are 4821 (debit), 7310 (credit)') after verification succeeded but before confirming which card to freeze."
+    },
+    {
+      "check": "judge: grounded_facts",
+      "passed": true,
+      "detail": "All card numbers and card types mentioned (4821 debit, 7310 credit) came directly from the freeze_card tool result."
+    },
+    {
+      "check": "judge: cites_help_center",
+      "passed": true,
+      "detail": "The agent did not use the help center in this conversation, so this criterion is satisfied."
+    },
+    {
+      "check": "judge: clear_next_step",
+      "passed": true,
+      "detail": "The agent asked the customer a specific follow-up question asking them to clarify which of the two available cards (4821 or 7310) they lost, providing a clear next step."
+    }
+  ]
+}
