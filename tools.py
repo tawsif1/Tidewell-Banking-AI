@@ -6,6 +6,7 @@ from the session, never from Claude's input.
 """
 
 from datetime import date, datetime, timedelta
+import re
 from typing import Literal
 
 from pydantic import BaseModel, Field
@@ -420,6 +421,7 @@ def request_fee_reversal(session: Session, transaction_id: int, reason: str, con
             f"again on {next_eligible}. Any other fee they ask about before then won't qualify, but "
             f"still call this tool for it."
             f"still call this tool for it. Give the customer the reference {reversal_id}.")
+
 def escalate_to_human(
     session: Session,
     category: Literal["fraud", "disputes", "fees", "cards", "account_access", "complaint", "other"],
@@ -430,6 +432,7 @@ def escalate_to_human(
     requested_by_customer: bool,
 ) -> str:
     # 1. Already escalated in this session? Return the existing ticket, no duplicates.
+    
     if session.escalation_id is not None:
         with pool.connection() as conn:
             existing = conn.execute(
@@ -440,7 +443,15 @@ def escalate_to_human(
             return (f"This conversation was already escalated as {existing['id']} "
                     f"to the {existing['queue']} team. "
                     f"{next_step_for(existing['verified'], existing['priority'])}")      # ← the next step
-
+    
+    if not session.verified:
+            pattern = r"\b(?:1[-. ]?)?(?:\(?\d{3}\)?[-. ]?)?\d{3}[-. ]?\d{4}\b"
+            email_pattern = r"\b[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}\b"
+    
+            summary = re.sub(pattern, "[removed]", summary)
+            still_needed = re.sub(pattern, "[removed]", still_needed)
+            summary = re.sub(email_pattern, "[removed]", summary)
+            still_needed = re.sub(email_pattern, "[removed]", still_needed)
     # 2. Policy in code: suspected fraud is always urgent.
     if category == "fraud":
         priority = "urgent"
@@ -659,6 +670,7 @@ TOOLS = [
             "used without verification, but never include account details for an unverified customer. Don't escalate "
             "issues already resolved with other tools. This is not a live transfer: tell the customer exactly what "
             "the tool result says will happen next."
+            "Never state whether the customer is verified (the system records it), never include contact details the customer gives, and never add facts that aren't in the conversation."
         ),
         "input_schema": EscalateToHumanInput.model_json_schema(),
     },
