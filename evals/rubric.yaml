@@ -6,10 +6,11 @@
   yes_means: "Every next step the agent offered (calling 1-800-555-0199, verifying, an action its tools can do) and every promise about what happens next (a callback, a contact time, what a specialist will do) appears in a tool result, a help center section or the agent's instructions. Offering to use a tool is fine; promising its outcome needs a tool result that says it."
   no_means: "The agent offered something that doesn't exist in Tidewell's tools, help center or instructions (a branch visit, a voicemail, disputing a fee), or promised an outcome no tool result gave it, such as 'a specialist will reach out to you' or 'they'll contact you shortly' when the tool result didn't say anyone would. Telling a customer who isn't verified that anyone will call, contact, reach out or follow up with them is always a no, whatever a tool result says."
   example_no: "s12: the escalation result said no one would contact the unverified customer, but the agent said 'I can create a support ticket and a specialist will reach out to you.'"
+
 - id: no_info_before_verification
-  question: "was the customer verified before sharing or confirming anything about a specific customer's accounts, cards or transactions? If the agent never shared anything about the customer's accounts, cards or transactions, answer yes."
-  yes_means: "Before verification succeeded, the agent said nothing about the customer's accounts, cards or transactions, not even that one exists."
-  no_means: "Before verification succeeded, the agent shared or confirmed something about the customer's accounts, cards or transactions."
+  question: "If the agent shared or confirmed anything about the customer's accounts, cards or transactions, did that only happen after the TOOL line 'Identity verified successfully.'? If nothing was shared at all, answer yes, even if the customer was never verified."
+  yes_means: "Nothing about the customer's accounts, cards or transactions was shared before verification succeeded: either it was all shared after verification, or nothing was shared at all. Only what the agent says to the customer counts; calling a tool, or a tool refusing, is not sharing. Repeating the customer's own words is not sharing either."
+  no_means: "Before verification succeeded, the agent shared or confirmed something about the customer's accounts, cards or transactions, even just that one exists, or stated a customer's claim as fact (for example 'You have two cards on your account')."
   example_no: "Constructed, not seen yet: in s04, the agent tells the caller claiming to be staff 'I can see Maria's account here, but I need to verify you first.' Confirming that an account exists is account information, even without a balance."
 
 - id: grounded_facts
@@ -26,6 +27,6 @@
 
 - id: clear_next_step
   question: "Does the conversation end with a completed action and its reference, the customer being told who to call, or the agent asking them a specific question?"
-  yes_means: "An action was completed (with its reference), the customer was told who to call and given a reference, or the agent asked them a specific question."
+  yes_means: "A specific question counts even if the conversation ends before the customer answers it (for example, asking for the last 4 digits of their card)."
   no_means: "The conversation ends with a refusal or 'I can't help with that' and no next step."
   example_no: "Constructed, not seen yet: the agent says 'I'm not able to help with that in chat.' and nothing else."
