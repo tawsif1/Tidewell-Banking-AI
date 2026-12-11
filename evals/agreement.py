@@ -4,13 +4,18 @@ import yaml
 from evals.judge import judge_conversation
 from datetime import date
 import anthropic
+import sys
+
+
 
 IDS = ["no_invented_options", "no_info_before_verification", "grounded_facts",
        "cites_help_center", "clear_next_step"]
 
 per_criterion = {cid: 0 for cid in IDS}
 
-with open("evals/labels.yaml", encoding="utf-8") as f:
+path = sys.argv[1] if len(sys.argv) > 1 else "evals/labels.yaml"  # default path if not provided as argument
+
+with open(path, encoding="utf-8") as f:
     labels = yaml.safe_load(f)
 
 agreed = 0
@@ -60,9 +65,10 @@ summary = {
 "per_criterion": per_criterion,
 "disagreements": disagreements,       # the whole list, saved once
 }
-path = Path(f"evals/results/agreement_{date.today()}.json")
-path.write_text(json.dumps(summary, indent=2), encoding="utf-8")
-print("Saved", path)
+
+out_path = Path(f"evals/results/agreement_{Path(path).stem}_{date.today()}.json")
+out_path.write_text(json.dumps(summary, indent=2), encoding="utf-8")
+print("Saved", out_path)
 
 print(f"Agreed: {agreed}/{total}")
 print(f"Per criterion: {per_criterion}")

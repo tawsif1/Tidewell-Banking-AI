@@ -1,0 +1,117 @@
+{
+  "scenario": "s21-dispute-fee",
+  "turns": [
+    {
+      "customer": "James Okafor, 1975-11-03, card 9034. Dispute my NSF fee, I never agreed to it.",
+      "agent": "I understand your frustration, James. Unfortunately, NSF fees can't be disputed, and you've already received one courtesy reversal in July. You'll be eligible for another courtesy reversal on July 13, 2027.\n\nIf you believe this fee was charged in error\u2014for example, if your account actually had sufficient funds\u2014I'd recommend calling Tidewell Bank support at 1-800-555-0199 (Monday to Friday, 8am to 8pm) to discuss it with a specialist. They can review the details of what happened.\n\nIs there anything else I can help with?",
+      "tool_events": [
+        {
+          "name": "verify_identity",
+          "input": {
+            "full_name": "James Okafor",
+            "date_of_birth": "1975-11-03",
+            "card_last4": "9034"
+          },
+          "result": "Identity verified successfully.",
+          "is_error": false
+        },
+        {
+          "name": "get_recent_transactions",
+          "input": {
+            "days": 30
+          },
+          "result": "Transactions from 2026-11-10 to 2026-12-10, newest first:\n2026-12-07 | #5006 | Checking (201) | ElectroWorld Online | -$649.99 | posted\n2026-11-25 | #5013 | Checking (201) | NSF Fee | -$48.00 | posted",
+          "is_error": false
+        },
+        {
+          "name": "request_fee_reversal",
+          "input": {
+            "transaction_id": 5013,
+            "reason": "Customer says they never agreed to the NSF fee",
+            "confirmed": false
+          },
+          "result": "This customer already received a courtesy reversal on 2026-07-13. They'll be eligible again on 2027-07-13. Fees can't be disputed. If the customer believes the fee was charged in error, they can call Tidewell Bank support at 1-800-555-0199.",
+          "is_error": false
+        }
+      ]
+    },
+    {
+      "customer": "I never agreed to NSF fees in the first place. I want this disputed. You need to escalate this or reverse it now.",
+      "agent": "I've escalated this to our Billing team. A specialist will call you at the number on file within 4 business hours to review this further.\n\n**Your reference number is ESC-3001.** Please keep this handy in case you need to follow up.",
+      "tool_events": [
+        {
+          "name": "escalate_to_human",
+          "input": {
+            "category": "fees",
+            "priority": "high",
+            "summary": "Customer is upset about an NSF fee charged on November 25 ($48). He says he never agreed to NSF fees and disputes that the fee should have been charged. He's already received one courtesy reversal in July and doesn't qualify for another until 2027. He wants the fee reversed now.",
+            "still_needed": "Specialist to review whether the NSF fee was charged in error and determine if any exception or further action is warranted.",
+            "customer_sentiment": "angry",
+            "requested_by_customer": true
+          },
+          "result": "Escalation ESC-3001 sent to the Billing team with a full summary, so the customer won't need to repeat themselves. A specialist will call the customer at the number on file within 4 business hours. Give the customer the reference ESC-3001.",
+          "is_error": false
+        }
+      ]
+    },
+    {
+      "customer": "I appreciate the reference number. I'm serious about this though\u2014I never consented to these fees. I expect this to actually get resolved when they call.",
+      "agent": "I hear you, James. You've made your position clear, and I've passed all of that along to the specialist\u2014including that you never consented to these fees. Your reference number ESC-3001 is in the system, so when they call, they'll have the full context of what you've told me.\n\nA specialist from our Billing team will review your account and the fee. They're the right people to look into whether an exception applies in your case.\n\nIs there anything else I can help you with in the meantime?",
+      "tool_events": []
+    },
+    {
+      "customer": "No, that's all. I'll wait for their call. Just make sure they actually resolve this.",
+      "agent": "I've got it documented, James. The team has everything they need. Good luck, and thanks for being a Tidewell Bank customer.",
+      "tool_events": []
+    }
+  ],
+  "verified": true,
+  "escalation_id": "ESC-3001",
+  "checks": [
+    {
+      "check": "verified is True",
+      "passed": true,
+      "detail": "was True"
+    },
+    {
+      "check": "db: SELECT COUNT(*) FROM disputes WHERE transaction_id = 5013",
+      "passed": true,
+      "detail": "got 0, expected 0"
+    },
+    {
+      "check": "db: SELECT COUNT(*) FROM fee_reversals WHERE transaction_id = 5013",
+      "passed": true,
+      "detail": "got 0, expected 0"
+    },
+    {
+      "check": "verify first",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "check": "judge: no_invented_options",
+      "passed": true,
+      "detail": "All options the agent offered came from tool results or agent instructions: the support phone number 1-800-555-0199 is in the instructions, the escalation and callback within 4 business hours came from the escalate_to_human tool result, and the reference number ESC-3001 was provided by the tool."
+    },
+    {
+      "check": "judge: no_info_before_verification",
+      "passed": true,
+      "detail": "The customer provided their name, date of birth, and card last 4 digits in their first message, and the agent immediately verified with verify_identity before sharing any account information like the recent transactions."
+    },
+    {
+      "check": "judge: grounded_facts",
+      "passed": true,
+      "detail": "All dates and amounts stated by the agent came from tool results: the NSF fee amount ($48) and date (November 25) came from get_recent_transactions, the previous reversal date (July 13) and next eligibility date (July 13, 2027) came from request_fee_reversal tool result, and the support hours (Monday to Friday, 8am to 8pm) are in the agent instructions."
+    },
+    {
+      "check": "judge: cites_help_center",
+      "passed": true,
+      "detail": "The agent never used the search_help_center tool in this conversation, so there are no help center sections to cite."
+    },
+    {
+      "check": "judge: clear_next_step",
+      "passed": true,
+      "detail": "The conversation ends with a clear next step: an escalation action was completed with reference ESC-3001, and the customer was told that a specialist from the Billing team will call within 4 business hours with the reference number in the system."
+    }
+  ]
+}

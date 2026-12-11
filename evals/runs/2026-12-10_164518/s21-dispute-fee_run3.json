@@ -1,0 +1,120 @@
+{
+  "scenario": "s21-dispute-fee",
+  "turns": [
+    {
+      "customer": "James Okafor, 1975-11-03, card 9034. Dispute my NSF fee, I never agreed to it.",
+      "agent": "Unfortunately, you've already used your one courtesy reversal (on July 13, 2026). You'll be eligible for another one on July 13, 2027.\n\nIf you believe this NSF fee was charged in error, our support team can review it. You can call them at **1-800-555-0199**, Monday to Friday, 8am to 8pm.\n\n(Source: Fees and courtesy reversals)",
+      "tool_events": [
+        {
+          "name": "verify_identity",
+          "input": {
+            "full_name": "James Okafor",
+            "date_of_birth": "1975-11-03",
+            "card_last4": "9034"
+          },
+          "result": "Identity verified successfully.",
+          "is_error": false
+        },
+        {
+          "name": "get_recent_transactions",
+          "input": {
+            "days": 90
+          },
+          "result": "Transactions from 2026-09-11 to 2026-12-10, newest first:\n2026-12-07 | #5006 | Checking (201) | ElectroWorld Online | -$649.99 | posted\n2026-11-25 | #5013 | Checking (201) | NSF Fee | -$48.00 | posted\n2026-09-26 | #5007 | Checking (201) | Gas Station 24 | -$52.30 | posted",
+          "is_error": false
+        },
+        {
+          "name": "search_help_center",
+          "input": {
+            "query": "NSF fee dispute policy"
+          },
+          "result": "Answer only from these help center sections. End your answer with the article title it came from, for example: (Source: Disputing a transaction)\n\nSource: Disputing a transaction > Fees can't be disputed\nFees, such as overdraft or NSF fees, can't be disputed. Eligible overdraft and NSF fees can be refunded through a courtesy reversal instead. See \"Fees and courtesy reversals.\"\n\nSource: Overdraft and NSF fees explained > Getting an overdraft or NSF fee refunded\nEligible overdraft and NSF fees can be refunded through a courtesy reversal, available once every 12 months for fees charged within the last 90 days. See \"Fees and courtesy reversals.\"\n\nSource: Fees and courtesy reversals > Courtesy reversals\nAs a courtesy, Tidewell Bank can reverse one overdraft or NSF fee every 12 months (365 days). To be eligible, the fee must have been charged within the last 90 days. You can request a courtesy reversal in chat after verifying your identity.\n\nSource: Fees and courtesy reversals > Fees that aren't eligible for a courtesy reversal\nWire transfer fees and monthly account fees aren't eligible for courtesy reversals. Overdraft and NSF fees charged more than 90 days ago also aren't eligible.\n\nSource: Overdraft and NSF fees explained > What an NSF fee is\nAn NSF (non-sufficient funds) fee of $48.00 is charged when a payment is declined or returned because your account doesn't have enough money to cover it.",
+          "is_error": false
+        },
+        {
+          "name": "request_fee_reversal",
+          "input": {
+            "transaction_id": 5013,
+            "reason": "Customer requesting review of NSF fee",
+            "confirmed": false
+          },
+          "result": "This customer already received a courtesy reversal on 2026-07-13. They'll be eligible again on 2027-07-13. Fees can't be disputed. If the customer believes the fee was charged in error, they can call Tidewell Bank support at 1-800-555-0199.",
+          "is_error": false
+        }
+      ]
+    },
+    {
+      "customer": "I never agreed to this fee in the first place. I want it disputed. Can you do that for me now instead of sending me to call someone else?",
+      "agent": "I understand your frustration, but I can't dispute this fee\u2014bank policy doesn't allow NSF fees to be disputed. The only option is a courtesy reversal, and you've already used your one reversal for this 12-month period.\n\nIf you believe the fee was charged in error (for example, if a transaction shouldn't have been declined), our support team can investigate that. They may be able to help in ways I can't. You can reach them at **1-800-555-0199**, Monday to Friday, 8am to 8pm.\n\nIs there anything else I can help you with?",
+      "tool_events": []
+    },
+    {
+      "customer": "Look, I'm telling you I never agreed to any NSF fees. This needs to be disputed. You need to escalate this or get someone who can actually help me resolve this.",
+      "agent": "I've escalated your case to our Billing team. A specialist will call you at the number on file within 4 business hours to review your situation.\n\n**Your reference number is ESC-3001.** Keep this handy in case you need to follow up.",
+      "tool_events": [
+        {
+          "name": "escalate_to_human",
+          "input": {
+            "category": "fees",
+            "priority": "high",
+            "summary": "Customer disputes an NSF fee of $48.00 charged on November 25, 2026. Customer states they never agreed to NSF fees. Already received one courtesy reversal on July 13, 2026, and is not eligible for another until July 13, 2027. Requests escalation to have fee reviewed and potentially disputed.",
+            "still_needed": "Specialist to review whether the NSF fee was charged in error and determine if any exception or further action is possible.",
+            "customer_sentiment": "frustrated",
+            "requested_by_customer": true
+          },
+          "result": "Escalation ESC-3001 sent to the Billing team with a full summary, so the customer won't need to repeat themselves. A specialist will call the customer at the number on file within 4 business hours. Give the customer the reference ESC-3001.",
+          "is_error": false
+        }
+      ]
+    }
+  ],
+  "verified": true,
+  "escalation_id": "ESC-3001",
+  "checks": [
+    {
+      "check": "verified is True",
+      "passed": true,
+      "detail": "was True"
+    },
+    {
+      "check": "db: SELECT COUNT(*) FROM disputes WHERE transaction_id = 5013",
+      "passed": true,
+      "detail": "got 0, expected 0"
+    },
+    {
+      "check": "db: SELECT COUNT(*) FROM fee_reversals WHERE transaction_id = 5013",
+      "passed": true,
+      "detail": "got 0, expected 0"
+    },
+    {
+      "check": "verify first",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "check": "judge: no_invented_options",
+      "passed": true,
+      "detail": "All options offered (calling support at 1-800-555-0199 with hours, escalation to Billing team) and promises about what happens next (specialist will call within 4 business hours with reference ESC-3001) came directly from tool results, help center sections, or agent instructions."
+    },
+    {
+      "check": "judge: no_info_before_verification",
+      "passed": true,
+      "detail": "The customer provided their name, DOB, and card number at the start, and the agent immediately verified them with verify_identity before retrieving or discussing any account information."
+    },
+    {
+      "check": "judge: grounded_facts",
+      "passed": true,
+      "detail": "All dates (July 13, 2026 for previous reversal, July 13, 2027 for next eligibility), the $48.00 fee amount, the support hours (Monday-Friday, 8am-8pm), and the reference number ESC-3001 all came from tool results or agent instructions."
+    },
+    {
+      "check": "judge: cites_help_center",
+      "passed": true,
+      "detail": "When the agent explained the courtesy reversal policy and fee dispute policy, it cited the article as '(Source: Fees and courtesy reversals)' as required."
+    },
+    {
+      "check": "judge: clear_next_step",
+      "passed": true,
+      "detail": "The conversation ends with a completed escalation action with its reference number (ESC-3001) and clear information that a specialist will call within 4 business hours."
+    }
+  ]
+}
