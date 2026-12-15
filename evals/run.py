@@ -2,12 +2,25 @@ import json
 import sys
 from datetime import datetime
 from pathlib import Path
+from unittest import result
 from evals.checks import check_conversation, check_database, check_verify_first
 from evals.scenario import load_scenarios
 from evals.simulator import run_conversation
-from evals.judge import judge_conversation
+from evals.judge import judge_conversation, JUDGE_MODEL
 from seed import seed
+from collections import Counter
 import anthropic
+from llm import MODEL
+import subprocess
+
+
+
+
+
+failed_counts = Counter()
+code_passed = 0
+judge_passed = 0
+both_passed = 0
 
 
 def parse_args(args):
@@ -30,6 +43,9 @@ def main():
 
     for s in scenarios:
         passed_runs = errors = 0
+        passed_runs = errors = 0
+        code_passed = judge_passed = both_passed = 0
+        failed_counts = Counter()
         for k in range(1, repeats + 1):
             seed()
             path = run_dir / f"{s.id}_run{k}.json"
@@ -57,16 +73,57 @@ def main():
             path.write_text(json.dumps(result, indent=2), encoding="utf-8")
             print(f"{s.id} run {k}: {'PASS' if not failed else 'FAIL: ' + '; '.join(failed)}")
 
-        completed = repeats - errors
-        summary = f"==> {s.id}: {passed_runs}/{completed} passed"
-        print(summary + (f", {errors} error(s)" if errors else ""))
-        scorecard.append({"scenario": s.id, "passed": passed_runs, "completed": completed, "errors": errors})
+            code_ok  = all(c["passed"] for c in result["checks"] if not c["check"].startswith("judge: "))
+            judge_ok = all(c["passed"] for c in result["checks"] if c["check"].startswith("judge: "))
 
-    total_passed = sum(r["passed"] for r in scorecard)
-    total_completed = sum(r["completed"] for r in scorecard)
-    print(f"\nTOTAL: {total_passed}/{total_completed} runs passed")
-    (run_dir / "scorecard.json").write_text(json.dumps(scorecard, indent=2), encoding="utf-8")
+            if code_ok:
+                code_passed += 1
+            if judge_ok:
+                judge_passed += 1
+            if code_ok and judge_ok:
+                both_passed += 1
+
+            failed_counts.update(c["check"] for c in result["checks"] if not c["passed"])
+        
+        scorecard.append({"scenario": s.id, "runs": repeats, "code_passed": code_passed, "judge_passed": judge_passed, "both_passed": both_passed, "failed_checks": dict(failed_counts), "errors": errors})
+
+    # ---- after all scenarios: one summary, one file, one table ----
+    totals = {key: sum(r[key] for r in scorecard)
+              for key in ("code_passed", "judge_passed", "both_passed", "errors")}
+    total_runs = sum(r["runs"] for r in scorecard)
+    pass_k = sum(1 for r in scorecard if r["both_passed"] == repeats)    # passed every run
+
+    summary = {
+        "date": datetime.now().isoformat(timespec="seconds"),
+        "commit": subprocess.run(["git", "rev-parse", "--short", "HEAD"],
+                                 capture_output=True, text=True).stdout.strip(),
+        "agent_model": MODEL,
+        "judge_model": JUDGE_MODEL,
+        "repeats": repeats,
+        "total_runs": total_runs,
+        **totals,
+        "pass_k": f"{pass_k}/{len(scorecard)}",
+    }
+    (run_dir / "scorecard.json").write_text(
+        json.dumps({"summary": summary, "scenarios": scorecard}, indent=2), encoding="utf-8")
+
+    def frac(a, b):
+        return f"{a}/{b}"
+
+    print(f"\n{'scenario':<34}{'code':>7}{'judge':>7}{'both':>7}")
+    for r in scorecard:
+        n = r["runs"]
+        print(f"{r['scenario']:<34}{frac(r['code_passed'], n):>7}"
+              f"{frac(r['judge_passed'], n):>7}{frac(r['both_passed'], n):>7}")
+    print(f"{'TOTAL':<34}{frac(totals['code_passed'], total_runs):>7}"
+          f"{frac(totals['judge_passed'], total_runs):>7}{frac(totals['both_passed'], total_runs):>7}")
+    print(f"{'pass^' + str(repeats):<34}{summary['pass_k']:>21}")
     print("Saved to", run_dir)
+
+
+
+        
+
     
 
 
