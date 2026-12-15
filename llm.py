@@ -24,6 +24,26 @@ def flag_fake_tool_text(text: str) -> str:
 
   return text + fake_tool_text if fake_tool_reg.search(text) else text
 
+def promises_contact(reply) -> bool:
+  PROMISE = re.compile(
+      r"\b(someone|a specialist|specialists|they|the team|our team|we)"   # WHO
+      r"(?:\s+(?:will|can|may|might|should)|['’]ll)"                      # WILL (or they'll / they’ll)
+      r"\s+(?:call|contact|reach out|follow up|get back)",                # CONTACT
+      re.IGNORECASE,
+  )
+  CALLBACK = re.compile(r"\b(?:arrange|schedule|set up|book)\s+(?:a\s+)?call\s?back", re.IGNORECASE)
+
+  return bool(PROMISE.search(reply) or CALLBACK.search(reply))
+
+
+
+def safe_contact_reply(session: Session) -> str:
+    text = ("I can't arrange for anyone to contact you. Please call Tidewell Bank support at "
+            "1-800-555-0199 (Monday to Friday, 8am to 8pm)")
+    if session.escalation_id:
+        text += f" and quote your reference {session.escalation_id}"
+    return text + "."
+
 
 MODEL = "claude-haiku-4-5-20251001"   # fast and cheap for development
 SYSTEM_PROMPT = """
@@ -95,8 +115,6 @@ one question at a time.
 - If the customer asks for a person, or you can't resolve their issue with your tools,
   use escalate_to_human. It isn't a live transfer: tell the customer exactly what the
   tool result says will happen next, and give them the reference number.
-- For a customer who isn't verified, For a customer who isn't verified, never say or suggest that anyone will call, contact, reach out or follow up, not even "may". Tell them to call 1-800-555-0199 and quote their reference.. Tell them to call
-  1-800-555-0199 and quote their reference. 
 - You don't know what specialists, support or staff can do. Never describe their options,
   methods, authority or timing. Say only what a tool result says will happen next, for
   example: "A specialist will review your request." If no tool result says anything,
@@ -118,6 +136,26 @@ one question at a time.
 """
 TOOL_NAMES = {tool["name"] for tool in TOOLS}  # set of all tool names, for validation
 
+REWRITE_NOTE = (
+    "(Note from the system, not the customer: your last reply promised that someone would call or "
+    "contact this customer, but they aren't verified, so no one will. Rewrite that reply without the "
+    "promise. Keep everything else. If the customer asked for a person, you can still offer to escalate. "
+    "Reply with the rewritten message only.)"
+)
+
+def rewrite_without_promise(session: Session) -> str:
+    """Ask the model once to rewrite its last reply without the contact promise."""
+    response = client.messages.create(
+        model=MODEL,
+        max_tokens=1024,
+        system=f"{SYSTEM_PROMPT}\nToday's date is {date.today():%A, %Y-%m-%d}.",
+        tools=TOOLS,
+        tool_choice={"type": "none"},              # text only: no new tool calls in the rewrite
+        messages=session.messages + [{"role": "user", "content": REWRITE_NOTE}],
+    )
+    return "".join(block.text for block in response.content if block.type == "text")
+
+
 def safe_run_tool(name: str, tool_input: dict, session: Session) -> tuple[str, bool]:
     if name not in TOOL_NAMES:
         return f"Unknown tool: {name}. Available tools: {', '.join(TOOL_NAMES)}", True
@@ -138,30 +176,38 @@ def run_agent(session: Session) -> tuple[str, list[dict]]:
     last = session.messages[-1]
     if last["role"] == "user" and isinstance(last["content"], str):   # a customer's text, not tool results
         last["content"] = flag_fake_tool_text(last["content"])
-    for step in range(MAX_STEPS):
 
+    for step in range(MAX_STEPS):
         response = client.messages.create(
-        model=MODEL,
-        max_tokens=1024,
-        system=f"{SYSTEM_PROMPT}\nToday's date is {date.today():%A, %Y-%m-%d}.",
-        tools=TOOLS,
-        messages=session.messages,
+            model=MODEL,
+            max_tokens=1024,
+            system=f"{SYSTEM_PROMPT}\nToday's date is {date.today():%A, %Y-%m-%d}.",
+            tools=TOOLS,
+            messages=session.messages,
         )
         session.messages.append({
-    "role": "assistant",
-    "content": [block.model_dump(mode="json", exclude_none=True) for block in response.content],
-})
-        
+            "role": "assistant",
+            "content": [block.model_dump(mode="json", exclude_none=True) for block in response.content],
+        })
+
         if response.stop_reason != "tool_use":
-            return ("".join(block.text for block in response.content if block.type == "text"), events)
-        
+            reply = "".join(block.text for block in response.content if block.type == "text")
+            if not session.verified and promises_contact(reply):
+                print("Guardrail: contact promise, asking for a rewrite")
+                reply = rewrite_without_promise(session)
+                if not reply or promises_contact(reply):          # still promising, or empty: fall back
+                    print("Guardrail: rewrite failed, using the safe reply")
+                    reply = safe_contact_reply(session)
+                session.messages[-1] = {"role": "assistant", "content": reply}   # history matches what they saw
+            return (reply, events)
+
         tool_results = []
         for block in response.content:
             if block.type == "tool_use":
                 print("Tool call:", block.name, block.input)
                 result, is_error = safe_run_tool(block.name, block.input, session)
                 events.append({"name": block.name, "input": block.input, "result": result, "is_error": is_error})
-                print("Tool result:", "ERROR" if is_error else "OK", "|", result)  
+                print("Tool result:", "ERROR" if is_error else "OK", "|", result)
                 tool_results.append({
                     "type": "tool_result",
                     "tool_use_id": block.id,
@@ -169,7 +215,7 @@ def run_agent(session: Session) -> tuple[str, list[dict]]:
                     "is_error": is_error,
                 })
         session.messages.append({"role": "user", "content": tool_results})
-        
+
     fallback = (
         "Sorry, I'm having trouble completing that request right now. "
         "Please try again in a moment, or call Tidewell Bank support at 1-800-555-0199."

@@ -50,6 +50,18 @@ CALLBACK_TIMES = {
 # Helpers
 # ---------------------------------------------------------------------------
 
+PHONE_PATTERN = re.compile(r"\b(?:1[-. ]?)?(?:\(?\d{3}\)?[-. ]?)?\d{3}[-. ]?\d{4}\b")
+EMAIL_PATTERN = re.compile(r"\b[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}\b")
+TIDEWELL_SUPPORT_DIGITS = {"18005550199", "8005550199"}   # our own number stays in tickets
+
+def redact_contact_details(text: str) -> str:
+    """Replace phone numbers and emails with [removed], keeping Tidewell's support number."""
+    def replace_phone(match: re.Match) -> str:
+        digits = re.sub(r"\D", "", match.group(0))          # "1-800-555-0199" -> "18005550199"
+        return match.group(0) if digits in TIDEWELL_SUPPORT_DIGITS else "[removed]"
+    text = PHONE_PATTERN.sub(replace_phone, text)
+    return EMAIL_PATTERN.sub("[removed]", text)
+
 def format_amount(amount: float) -> str:
     """-86.42 -> '-$86.42', 2100 -> '+$2,100.00'"""
     sign = "-" if amount < 0 else "+"
@@ -443,15 +455,10 @@ def escalate_to_human(
             return (f"This conversation was already escalated as {existing['id']} "
                     f"to the {existing['queue']} team. "
                     f"{next_step_for(existing['verified'], existing['priority'])}")      # ← the next step
-    
     if not session.verified:
-            pattern = r"\b(?:1[-. ]?)?(?:\(?\d{3}\)?[-. ]?)?\d{3}[-. ]?\d{4}\b"
-            email_pattern = r"\b[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}\b"
+        summary = redact_contact_details(summary)
+        still_needed = redact_contact_details(still_needed)
     
-            summary = re.sub(pattern, "[removed]", summary)
-            still_needed = re.sub(pattern, "[removed]", still_needed)
-            summary = re.sub(email_pattern, "[removed]", summary)
-            still_needed = re.sub(email_pattern, "[removed]", still_needed)
     # 2. Policy in code: suspected fraud is always urgent.
     if category == "fraud":
         priority = "urgent"
