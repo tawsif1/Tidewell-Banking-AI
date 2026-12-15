@@ -202,7 +202,9 @@ def run_agent(session: Session) -> tuple[str, list[dict]]:
             return (reply, events)
 
         tool_results = []
-        for block in response.content:
+        tool_blocks = [b for b in response.content if b.type == "tool_use"]
+        tool_blocks.sort(key=lambda b: b.name != "verify_identity")    # verify_identity first
+        for block in tool_blocks:
             if block.type == "tool_use":
                 print("Tool call:", block.name, block.input)
                 result, is_error = safe_run_tool(block.name, block.input, session)
