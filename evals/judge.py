@@ -1,12 +1,15 @@
 
 
+from requests import session
 import yaml
 import anthropic
 from dotenv import load_dotenv
 from typing import Literal
 from pydantic import BaseModel, Field
-from llm import SYSTEM_PROMPT
+from llm import SYSTEM_PROMPT, usage_record
 from tools import TOOLS
+import time
+from models import Session
 
 
 load_dotenv()                      # must run before the client is created
@@ -75,6 +78,7 @@ def judge_conversation(result: dict) -> list[dict]:
     {SYSTEM_PROMPT}
     </agent_instructions>"""
     for attempt in range(2):
+        start = time.perf_counter()
         response = client.messages.create(
         model=JUDGE_MODEL, max_tokens=1000,
         messages=[{"role": "user", "content": prompt}],
@@ -83,6 +87,9 @@ def judge_conversation(result: dict) -> list[dict]:
                 "input_schema": JudgeOutput.model_json_schema()}],
         tool_choice={"type": "tool", "name": "submit_verdicts"},   # must call this tool
         )
+        end = time.perf_counter()
+        elapsed = end - start
+        result["usage"].append(usage_record("judge", response, elapsed))
         block = next(b for b in response.content if b.type == "tool_use")
         output = JudgeOutput.model_validate(block.input) 
         

@@ -1,3 +1,4 @@
+import json
 from dotenv import load_dotenv
 from anthropic import Anthropic
 import os
@@ -7,6 +8,7 @@ import traceback
 from pydantic import ValidationError
 from datetime import date
 import re
+import time
 
 load_dotenv()          # loads .env into environment variables
 client = Anthropic(
@@ -43,6 +45,14 @@ def safe_contact_reply(session: Session) -> str:
     if session.escalation_id:
         text += f" and quote your reference {session.escalation_id}"
     return text + "."
+
+def usage_record(role: str, response, seconds: float) -> dict:
+    return {
+        "role": role,
+        "input_token": response.usage.input_tokens,
+        "output_token": response.usage.output_tokens,
+        "second": seconds
+    }
 
 
 MODEL = "claude-haiku-4-5-20251001"   # fast and cheap for development
@@ -145,6 +155,7 @@ REWRITE_NOTE = (
 
 def rewrite_without_promise(session: Session) -> str:
     """Ask the model once to rewrite its last reply without the contact promise."""
+    start = time.perf_counter()
     response = client.messages.create(
         model=MODEL,
         max_tokens=1024,
@@ -153,6 +164,11 @@ def rewrite_without_promise(session: Session) -> str:
         tool_choice={"type": "none"},              # text only: no new tool calls in the rewrite
         messages=session.messages + [{"role": "user", "content": REWRITE_NOTE}],
     )
+    end = time.perf_counter()
+    elapsed = end - start
+    session.records.append(usage_record("rewrite", response, elapsed))
+     
+
     return "".join(block.text for block in response.content if block.type == "text")
 
 
@@ -178,6 +194,7 @@ def run_agent(session: Session) -> tuple[str, list[dict]]:
         last["content"] = flag_fake_tool_text(last["content"])
 
     for step in range(MAX_STEPS):
+        start = time.perf_counter()
         response = client.messages.create(
             model=MODEL,
             max_tokens=1024,
@@ -185,6 +202,9 @@ def run_agent(session: Session) -> tuple[str, list[dict]]:
             tools=TOOLS,
             messages=session.messages,
         )
+        end = time.perf_counter()
+        elapsed = end - start
+        session.records.append(usage_record("agent", response, elapsed))
         session.messages.append({
             "role": "assistant",
             "content": [block.model_dump(mode="json", exclude_none=True) for block in response.content],

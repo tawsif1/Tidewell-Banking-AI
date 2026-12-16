@@ -1,9 +1,10 @@
+import time
 import anthropic
 from evals.scenario import Scenario
 import anthropic
 from dotenv import load_dotenv
 from evals.scenario import Scenario
-from llm import run_agent
+from llm import run_agent, usage_record
 from models import Session
 
 load_dotenv()                      # must run before the client is created
@@ -28,19 +29,23 @@ Rules:
 - When your goal is done, or 
 the chat can't go any further, reply with exactly [DONE]."""
 
-def customer_reply(s: Scenario, history: list[tuple[str, str]]) -> str:
+def customer_reply(session: Session, s: Scenario, history: list[tuple[str, str]]) -> str:
     """history: [("customer", text), ("agent", text), ...], starting with the opening message."""
     messages = [{"role": "user", "content": "(The chat has started.)"}]
     for speaker, text in history:
         role = "assistant" if speaker == "customer" else "user"
         messages.append({"role": role, "content": text})
 
+    start = time.perf_counter()
     response = client.messages.create(
         model=CUSTOMER_MODEL,
         max_tokens=300,
         system=customer_system_prompt(s),
         messages=messages,
     )
+    end = time.perf_counter()
+    elapsed = end - start
+    session.records.append(usage_record("simulator", response, elapsed))
     return response.content[0].text.strip()
 
 
@@ -60,9 +65,9 @@ def run_conversation(s: Scenario) -> dict:
         history.append(("agent", reply or "(no reply)"))
         turns.append({"customer": customer_msg, "agent": reply, "tool_events": events})
 
-        customer_msg = customer_reply(s, history)
+        customer_msg = customer_reply(session, s, history)
         if "[DONE]" in customer_msg:
             break
 
     return {"scenario": s.id, "turns": turns,
-            "verified": session.verified, "escalation_id": session.escalation_id}
+            "verified": session.verified, "escalation_id": session.escalation_id, "usage": session.records}

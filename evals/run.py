@@ -2,7 +2,6 @@ import json
 import sys
 from datetime import datetime
 from pathlib import Path
-from unittest import result
 from evals.checks import check_conversation, check_database, check_verify_first
 from evals.scenario import load_scenarios
 from evals.simulator import run_conversation
@@ -14,13 +13,8 @@ from llm import MODEL
 import subprocess
 
 
-
-
-
-failed_counts = Counter()
-code_passed = 0
-judge_passed = 0
-both_passed = 0
+INPUT_TOKEN_COST = 1.00 / 1_000_000
+OUTPUT_TOKEN_COST = 5.00 / 1_000_000
 
 
 def parse_args(args):
@@ -43,8 +37,10 @@ def main():
 
     for s in scenarios:
         passed_runs = errors = 0
-        passed_runs = errors = 0
         code_passed = judge_passed = both_passed = 0
+        total_eval_cost = 0.0
+        total_agent_cost = 0.0
+        total_agent_time = 0
         failed_counts = Counter()
         for k in range(1, repeats + 1):
             seed()
@@ -84,14 +80,34 @@ def main():
                 both_passed += 1
 
             failed_counts.update(c["check"] for c in result["checks"] if not c["passed"])
-        
-        scorecard.append({"scenario": s.id, "runs": repeats, "code_passed": code_passed, "judge_passed": judge_passed, "both_passed": both_passed, "failed_checks": dict(failed_counts), "errors": errors})
 
+            for u in result["usage"]:
+                if u["role"] == "simulator" or u["role"] == "judge":
+                    total_eval_cost += u["input_token"] * INPUT_TOKEN_COST + u["output_token"] * OUTPUT_TOKEN_COST
+                else:
+                    total_agent_cost += u["input_token"] * INPUT_TOKEN_COST + u["output_token"] * OUTPUT_TOKEN_COST
+                    total_agent_time += u["second"]
+                  
+
+        
+        counted = repeats - errors          # runs whose cost was added
+        scorecard.append({
+            "scenario": s.id, "runs": repeats,
+            "code_passed": code_passed, "judge_passed": judge_passed, "both_passed": both_passed,
+            "failed_checks": dict(failed_counts),
+            "average_agent_cost": total_agent_cost / counted if counted else 0,
+            "average_eval_cost": total_eval_cost / counted if counted else 0,
+            "agent_seconds_per_conversation": total_agent_time / counted if counted else 0,
+            "errors": errors,
+        })
     # ---- after all scenarios: one summary, one file, one table ----
     totals = {key: sum(r[key] for r in scorecard)
               for key in ("code_passed", "judge_passed", "both_passed", "errors")}
     total_runs = sum(r["runs"] for r in scorecard)
     pass_k = sum(1 for r in scorecard if r["both_passed"] == repeats)    # passed every run
+    batch_agent_cost = sum(r["average_agent_cost"] * (r["runs"] - r["errors"]) for r in scorecard)
+    batch_eval_cost = sum(r["average_eval_cost"] * (r["runs"] - r["errors"]) for r in scorecard)
+    completed = total_runs - totals["errors"]          # runs that got as far as the cost tally
 
     summary = {
         "date": datetime.now().isoformat(timespec="seconds"),
@@ -103,7 +119,13 @@ def main():
         "total_runs": total_runs,
         **totals,
         "pass_k": f"{pass_k}/{len(scorecard)}",
+        "total_agent_cost": round(batch_agent_cost, 4),
+        "total_eval_cost": round(batch_eval_cost, 4),
+        "avg_agent_cost_per_conversation": round(batch_agent_cost / completed, 4) if completed else 0,
     }
+
+    
+
     (run_dir / "scorecard.json").write_text(
         json.dumps({"summary": summary, "scenarios": scorecard}, indent=2), encoding="utf-8")
 
@@ -119,6 +141,9 @@ def main():
           f"{frac(totals['judge_passed'], total_runs):>7}{frac(totals['both_passed'], total_runs):>7}")
     print(f"{'pass^' + str(repeats):<34}{summary['pass_k']:>21}")
     print("Saved to", run_dir)
+    print(f"Agent cost: ${batch_agent_cost:.4f} total, "
+        f"${summary['avg_agent_cost_per_conversation']:.4f} per conversation | "
+        f"Eval cost: ${batch_eval_cost:.4f}")
 
 
 

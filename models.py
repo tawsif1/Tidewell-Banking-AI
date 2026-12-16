@@ -9,4 +9,5 @@ class Session(BaseModel):
     failed_attempts: int = 0
     locked: bool = False  
     actions_taken: list[str] = Field(default_factory=list) 
-    escalation_id: str | None = None                       
+    escalation_id: str | None = None 
+    records: list[dict] = Field(default_factory=list)  # Store the conversation record                      
