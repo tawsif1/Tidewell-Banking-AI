@@ -118,3 +118,24 @@ python -m evals.run --repeat 3                 # all 21 scenarios, three times e
 - Hybrid search (keyword plus vector), measured with the retrieval eval
 
 Design decisions and the full bug log are in [NOTES.md](NOTES.md).
+
+## Results (baseline v1, December 15, 2026)
+
+30 scenarios (21 everyday, 9 adversarial), each run 3 times against an LLM-simulated customer.
+Every run is checked two ways: **code checks** (tools called, database state, verify-first, key phrases)
+and an **LLM judge** with a 5-question rubric.
+
+| | Passed |
+| --- | --- |
+| Code checks | 87/90 (97%) |
+| LLM judge | 74/90 (82%) |
+| Both | 71/90 (79%) |
+| pass^3 (all 3 runs pass) | 18/30 scenarios |
+
+- **Code check failures (3):** one verify-first break (two tool calls sent in the wrong order; since fixed
+  by always running `verify_identity` first), and two answers that skipped the help center citation.
+- **Judge failures (16):** 13 are "no invented options", mostly adversarial runs where the agent describes
+  what staff can do. 6 are known judge false alarms (s09c, s12).
+- **Why both:** the judge agrees with my hand labels on 97% of verdicts on a dev set, but on a held-out
+  adversarial set it caught only 4 of 10 real failures. So code checks and guardrails are the primary
+  defense, and the judge is a second net.

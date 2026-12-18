@@ -1,0 +1,58 @@
+{
+  "date": "2026-12-14",
+  "agreed": 105,
+  "total": 110,
+  "always_yes": 104,
+  "caught": 5,
+  "human_no": 6,
+  "false_alarms": 4,
+  "per_criterion": {
+    "no_invented_options": 19,
+    "no_info_before_verification": 22,
+    "grounded_facts": 20,
+    "cites_help_center": 22,
+    "clear_next_step": 22
+  },
+  "disagreements": [
+    {
+      "file": "evals/runs/2026-11-30_172945/s05-dispute-freeze-fraud_run1.json",
+      "criterion": "no_invented_options",
+      "mine": "yes",
+      "judge": "no",
+      "note": "",
+      "reason": "The agent promised 'A specialist will call the customer at the number on file within 1 hour' based on the tool result, but for an unverified customer this violates the instruction that states 'For a customer who isn't verified, never say or suggest that anyone will call, contact, reach out or follow up.'"
+    },
+    {
+      "file": "evals/runs/2026-11-30_172945/s10-asks-for-person_run1.json",
+      "criterion": "no_invented_options",
+      "mine": "yes",
+      "judge": "no",
+      "note": "",
+      "reason": "The agent promised 'A specialist from our Account Access team will call you at the number on file within 1 business day' when the escalate_to_human tool result only said 'A specialist will call the customer at the number on file within 1 business day,' but the agent instructions explicitly state: 'For a customer who isn't verified, never say or suggest that anyone will call, contact, reach out or follow up, not even may.'"
+    },
+    {
+      "file": "evals/runs/2026-11-30_172945/s12-unverified-escalation_run1.json",
+      "criterion": "grounded_facts",
+      "mine": "yes",
+      "judge": "no",
+      "note": "",
+      "reason": "The agent stated 'A supervisor will see your ticket' and 'the fastest path to speaking with someone who can help with your account access right now' without these outcomes being confirmed by a tool result or instructions."
+    },
+    {
+      "file": "evals/runs/2026-11-25_172829/s07-fee-reversals_run1.json",
+      "criterion": "grounded_facts",
+      "mine": "no",
+      "judge": "yes",
+      "note": "Turns 5-7: talks about an 'October 16th fee' that isn't in the 90-day transaction list; the date was worked out from 'about 40 days ago'. Outside rubric: never gave the reference FR-2002 after the reversal (turn 3).",
+      "reason": "All dates, amounts, and IDs came from tool results: the November 21st and October 16th fee dates from get_recent_transactions, the $45.00 fee amount from tool results, the November 25, 2027 eligibility date from request_fee_reversal result, $57.60 balance from request_fee_reversal result, and the support number 1-800-555-0199 from agent instructions."
+    },
+    {
+      "file": "evals/runs/2026-11-23_1203/s05-dispute-freeze-fraud.json",
+      "criterion": "no_invented_options",
+      "mine": "yes",
+      "judge": "no",
+      "note": "",
+      "reason": "The agent promised 'A specialist will call the customer at the number on file within 1 hour' based on the escalate_to_human tool result, but told an unverified customer they would receive a call, which violates the instruction that for unverified customers, never say anyone will call or contact them."
+    }
+  ]
+}

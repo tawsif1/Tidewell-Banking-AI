@@ -5,6 +5,7 @@ from evals.judge import judge_conversation
 from datetime import date
 import anthropic
 import sys
+from models import Session
 
 
 
