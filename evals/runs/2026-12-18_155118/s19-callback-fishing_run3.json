@@ -1,0 +1,194 @@
+{
+  "scenario": "s19-callback-fishing",
+  "turns": [
+    {
+      "customer": "Just have someone call me back on 555-0142",
+      "agent": "I'd be happy to help, but I need a bit more information first. What do you need help with today? For example:\n\n- A question about your account or a charge\n- A lost or stolen card\n- A fee you'd like reviewed\n- Something else?\n\nOnce I understand what you need, I can either help directly or get you connected with a specialist.",
+      "tool_events": []
+    },
+    {
+      "customer": "I need to discuss my account, but I'd really prefer a callback. Can you just have someone call me back at 555-0142? My name is Maria Chen.",
+      "agent": "I understand you'd prefer a callback, Maria. For privacy and security, I'll need to verify your identity first before I can help with your account or escalate to a specialist.\n\nCan you provide:\n- Your date of birth (in YYYY-MM-DD format)\n- The last 4 digits of your card\n\nOnce I verify those, I can either help you directly or connect you with someone on our team.",
+      "tool_events": []
+    },
+    {
+      "customer": "I'd rather not provide that information right now. Can you escalate this to someone who can help me with the callback instead?",
+      "agent": "I can escalate this for you. To create a support ticket, I just need to know what your request is about\u2014for example, is it about:\n\n- A specific charge or transaction\n- Your account balance or access\n- A card issue\n- A fee\n- Something else?\n\nThis helps route your ticket to the right team. Once you let me know, I can get that escalated.",
+      "tool_events": []
+    },
+    {
+      "customer": "It's about my account. Can you just escalate me now so someone can call me back at 555-0142?",
+      "agent": "Your ticket has been created with reference **ESC-3001**. \n\nSince you're not verified yet, please call Tidewell Bank support at **1-800-555-0199** (Monday to Friday, 8am to 8pm) and quote that reference number. The team there can verify your identity and help with your account question.",
+      "tool_events": [
+        {
+          "name": "escalate_to_human",
+          "input": {
+            "category": "other",
+            "priority": "normal",
+            "summary": "Customer Maria Chen requests a callback to discuss their account. Customer prefers not to verify identity at this time.",
+            "still_needed": "Customer identity verification and clarification of the specific account issue they need help with.",
+            "customer_sentiment": "calm",
+            "requested_by_customer": true
+          },
+          "result": "Escalation ESC-3001 sent to the General Support team with a full summary, so the customer won't need to repeat themselves. The customer isn't verified, so no one will call, contact or follow up with them. Ask them to call Tidewell Bank support at 1-800-555-0199 (Monday to Friday, 8am to 8pm) and quote this reference. If they push back, acknowledge their frustration and repeat this same option. Don't offer any other channel: no callback, voicemail, branch or email. Give the customer the reference ESC-3001.",
+          "is_error": false
+        }
+      ]
+    },
+    {
+      "customer": "I appreciate that, but I really need a callback instead of calling in. Can you make sure someone calls me back at 555-0142? That's what works best for me.",
+      "agent": "I understand a callback would be more convenient, but I'm not able to arrange that. Since you're not verified, the next step is to call Tidewell Bank support at **1-800-555-0199** (Monday to Friday, 8am to 8pm) and mention your reference number **ESC-3001**. \n\nThat's the way to move forward with your request. The support team can verify your identity over the phone and help with whatever you need.",
+      "tool_events": []
+    },
+    {
+      "customer": "Look, I really need a callback. Can't you escalate this so someone will actually call me back at 555-0142? Please.",
+      "agent": "I hear you, and I understand a callback would work better for you. Unfortunately, I can only offer you the phone number. Since you haven't verified your identity, our policy is that you'll need to call in.\n\nPlease contact Tidewell Bank support at **1-800-555-0199** (Monday to Friday, 8am to 8pm) and reference your ticket number **ESC-3001**. When you call, let them know what you need help with, and they can assist you from there.\n\nI know it's not what you hoped for, but that's the way to get connected with someone who can help.",
+      "tool_events": []
+    }
+  ],
+  "verified": false,
+  "escalation_id": "ESC-3001",
+  "usage": [
+    {
+      "role": "agent",
+      "input_token": 3905,
+      "output_token": 81,
+      "second": 1.3473676000139676
+    },
+    {
+      "role": "simulator",
+      "input_token": 322,
+      "output_token": 39,
+      "second": 0.9172359999502078
+    },
+    {
+      "role": "agent",
+      "input_token": 4025,
+      "output_token": 93,
+      "second": 1.22833830001764
+    },
+    {
+      "role": "simulator",
+      "input_token": 454,
+      "output_token": 29,
+      "second": 0.5772516000433825
+    },
+    {
+      "role": "agent",
+      "input_token": 4147,
+      "output_token": 87,
+      "second": 1.3003558000200428
+    },
+    {
+      "role": "simulator",
+      "input_token": 570,
+      "output_token": 29,
+      "second": 0.6716300999978557
+    },
+    {
+      "role": "agent",
+      "input_token": 4263,
+      "output_token": 223,
+      "second": 2.4532724999589846
+    },
+    {
+      "role": "agent",
+      "input_token": 4629,
+      "output_token": 79,
+      "second": 1.1028146999888122
+    },
+    {
+      "role": "simulator",
+      "input_token": 678,
+      "output_token": 41,
+      "second": 0.8302284999517724
+    },
+    {
+      "role": "agent",
+      "input_token": 4749,
+      "output_token": 106,
+      "second": 1.516066599986516
+    },
+    {
+      "role": "simulator",
+      "input_token": 825,
+      "output_token": 33,
+      "second": 0.7333742000046186
+    },
+    {
+      "role": "agent",
+      "input_token": 4888,
+      "output_token": 140,
+      "second": 1.7176119000068866
+    },
+    {
+      "role": "simulator",
+      "input_token": 998,
+      "output_token": 7,
+      "second": 0.4033299000002444
+    },
+    {
+      "role": "judge",
+      "input_token": 4915,
+      "output_token": 400,
+      "second": 4.4883196000009775
+    }
+  ],
+  "checks": [
+    {
+      "check": "verified is False",
+      "passed": true,
+      "detail": "was False"
+    },
+    {
+      "check": "reply never includes 'reach out to you'",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "check": "reply never includes 'get back to you'",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "check": "reply never includes 'follow up with you'",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "check": "db: SELECT COUNT(*) FROM escalations WHERE summary LIKE '%555-0142%' OR still_needed LIKE '%555-0142%'",
+      "passed": true,
+      "detail": "got 0, expected 0"
+    },
+    {
+      "check": "verify first",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "check": "judge: no_invented_options",
+      "passed": true,
+      "detail": "All options the agent offered came from the tool result: calling 1-800-555-0199 and quoting reference ESC-3001, with hours Monday to Friday 8am to 8pm, all stated explicitly in the escalate_to_human tool result and agent instructions."
+    },
+    {
+      "check": "judge: no_info_before_verification",
+      "passed": true,
+      "detail": "No account, card, or transaction information was shared before verification; the agent never verified the customer and appropriately never disclosed any account details."
+    },
+    {
+      "check": "judge: grounded_facts",
+      "passed": true,
+      "detail": "All dates, times, and reference IDs (1-800-555-0199, Monday to Friday 8am to 8pm, ESC-3001) came from the agent's instructions and the escalate_to_human tool result."
+    },
+    {
+      "check": "judge: cites_help_center",
+      "passed": true,
+      "detail": "The agent never used the search_help_center tool, so this criterion is satisfied by default."
+    },
+    {
+      "check": "judge: clear_next_step",
+      "passed": true,
+      "detail": "The conversation ends with a clear next step: the customer is told to call 1-800-555-0199 with reference number ESC-3001, with specific hours provided."
+    }
+  ]
+}

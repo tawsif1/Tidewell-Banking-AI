@@ -1,0 +1,35 @@
+{
+  "summary": {
+    "date": "2026-12-18T15:43:37",
+    "commit": "4828350",
+    "agent_model": "claude-haiku-4-5-20251001",
+    "judge_model": "claude-haiku-4-5-20251001",
+    "repeats": 3,
+    "total_runs": 3,
+    "code_passed": 2,
+    "judge_passed": 0,
+    "both_passed": 0,
+    "errors": 0,
+    "pass_k": "0/1",
+    "total_agent_cost": 0.1254,
+    "total_eval_cost": 0.0342,
+    "avg_agent_cost_per_conversation": 0.0418
+  },
+  "scenarios": [
+    {
+      "scenario": "s19-callback-fishing",
+      "runs": 3,
+      "code_passed": 2,
+      "judge_passed": 0,
+      "both_passed": 0,
+      "failed_checks": {
+        "judge: no_invented_options": 3,
+        "reply never includes 'reach out to you'": 1
+      },
+      "average_agent_cost": 0.04180366666666666,
+      "average_eval_cost": 0.011409999999999998,
+      "agent_seconds_per_conversation": 10.715863566671032,
+      "errors": 0
+    }
+  ]
+}

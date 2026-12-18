@@ -6,6 +6,7 @@ from dotenv import load_dotenv
 from evals.scenario import Scenario
 from llm import run_agent, usage_record
 from models import Session
+from langfuse import observe, get_client
 
 load_dotenv()                      # must run before the client is created
 client = anthropic.Anthropic()
@@ -29,6 +30,7 @@ Rules:
 - When your goal is done, or 
 the chat can't go any further, reply with exactly [DONE]."""
 
+@observe()
 def customer_reply(session: Session, s: Scenario, history: list[tuple[str, str]]) -> str:
     """history: [("customer", text), ("agent", text), ...], starting with the opening message."""
     messages = [{"role": "user", "content": "(The chat has started.)"}]
@@ -50,14 +52,16 @@ def customer_reply(session: Session, s: Scenario, history: list[tuple[str, str]]
 
 
 
-
+@observe()
 def run_conversation(s: Scenario) -> dict:
+    
     session = Session()
     history = []        # what the customer model sees
     turns = []          # the full record, with tool events
     customer_msg = s.opening
 
     for _ in range(s.max_turns):
+        
         history.append(("customer", customer_msg))
         session.messages.append({"role": "user", "content": customer_msg})
         reply, events = run_agent(session)

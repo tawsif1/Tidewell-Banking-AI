@@ -6,6 +6,7 @@ from models import Session
 from tools import TOOLS, run_tool
 import traceback
 from pydantic import ValidationError
+from langfuse import get_client, observe
 from datetime import date
 import re
 import time
@@ -26,16 +27,18 @@ def flag_fake_tool_text(text: str) -> str:
 
   return text + fake_tool_text if fake_tool_reg.search(text) else text
 
-def promises_contact(reply) -> bool:
-  PROMISE = re.compile(
-      r"\b(someone|a specialist|specialists|they|the team|our team|we)"   # WHO
-      r"(?:\s+(?:will|can|may|might|should)|['’]ll)"                      # WILL (or they'll / they’ll)
-      r"\s+(?:call|contact|reach out|follow up|get back)",                # CONTACT
-      re.IGNORECASE,
-  )
-  CALLBACK = re.compile(r"\b(?:arrange|schedule|set up|book)\s+(?:a\s+)?call\s?back", re.IGNORECASE)
+WHO = r"\b(?:someone|a specialist|specialists|they|the team|our team|we)(?:\s+who)?"
+MODAL = r"(?:\s+(?:will|can|may|might|should)(?!n?['’]t\b|not\b|\s+not\b)|['’]ll)"
+NO_NEGATION = r"(?:(?!\bnot\b|\bnever\b|n['’]t\b|\bunable\b|\bcannot\b)[^.?!])"
+CONTACT_YOU = r"(?:call you|contact you|reach out to you|follow up with you|get back to you)"
 
-  return bool(PROMISE.search(reply) or CALLBACK.search(reply))
+PROMISE = re.compile(WHO + MODAL + r"\s+(?:call|contact|reach out|follow up|get back)", re.IGNORECASE)
+PROMISE_GAP = re.compile(WHO + MODAL + NO_NEGATION + r"{0,80}?\b" + CONTACT_YOU + r"\b", re.IGNORECASE)
+CALLBACK = re.compile(r"\b(?:arrange|schedule|set up|book)\s+(?:a\s+)?call\s?back", re.IGNORECASE)
+
+
+def promises_contact(reply: str) -> bool:
+    return bool(PROMISE.search(reply) or PROMISE_GAP.search(reply) or CALLBACK.search(reply))
 
 
 
@@ -53,6 +56,22 @@ def usage_record(role: str, response, seconds: float) -> dict:
         "output_token": response.usage.output_tokens,
         "second": seconds
     }
+
+@observe(name="call_model", as_type="generation")
+def call_model(session: Session, role: str, **kwargs):
+    # 1. start the timer
+    start_time = time.perf_counter()
+    # 2. response = client.messages.create(**kwargs)
+    response = client.messages.create(**kwargs)
+            
+    # 3. stop the timer, append usage_record(role, response, seconds) to session.records
+    end = time.perf_counter()
+    elapsed = end - start_time
+    session.records.append(usage_record(role, response, elapsed))
+    # 4. send the token counts with get_client().update_current_generation(...)
+    get_client().update_current_generation(usage_details={"input_tokens":response.usage.input_tokens, "output_tokens":response.usage.output_tokens})
+    # '5. return response
+    return response
 
 
 MODEL = "claude-haiku-4-5-20251001"   # fast and cheap for development
@@ -146,32 +165,37 @@ one question at a time.
 """
 TOOL_NAMES = {tool["name"] for tool in TOOLS}  # set of all tool names, for validation
 
-REWRITE_NOTE = (
-    "(Note from the system, not the customer: your last reply promised that someone would call or "
-    "contact this customer, but they aren't verified, so no one will. Rewrite that reply without the "
-    "promise. Keep everything else. If the customer asked for a person, you can still offer to escalate. "
-    "Reply with the rewritten message only.)"
-)
+REWRITE_PROMPT = """You edit replies from a bank's support assistant before they're sent.
 
-def rewrite_without_promise(session: Session) -> str:
-    """Ask the model once to rewrite its last reply without the contact promise."""
-    start = time.perf_counter()
-    response = client.messages.create(
+Rewrite the reply below so it does not say or suggest that anyone will call, contact, reach out to, \
+or follow up with the customer. Where it did, tell the customer to call Tidewell Bank support at \
+1-800-555-0199 (Monday to Friday, 8am to 8pm){reference_line}. Keep everything else the same. \
+Don't add any new information.
+
+<reply>
+{reply}
+</reply>
+
+Return only the rewritten reply."""
+
+
+@observe(name="guardrail_rewrite")
+def rewrite_without_promise(session: Session, reply: str) -> str:
+    """Ask the model once to edit a reply so it no longer promises contact.
+    It sees only the reply, not the conversation, so the customer's messages can't steer it."""
+    reference_line = f" and quote reference {session.escalation_id}" if session.escalation_id else ""
+    prompt = REWRITE_PROMPT.format(reply=reply, reference_line=reference_line)
+
+    response = call_model(
+        session,
+        "rewrite",
         model=MODEL,
         max_tokens=1024,
-        system=f"{SYSTEM_PROMPT}\nToday's date is {date.today():%A, %Y-%m-%d}.",
-        tools=TOOLS,
-        tool_choice={"type": "none"},              # text only: no new tool calls in the rewrite
-        messages=session.messages + [{"role": "user", "content": REWRITE_NOTE}],
+        messages=[{"role": "user", "content": prompt}],
     )
-    end = time.perf_counter()
-    elapsed = end - start
-    session.records.append(usage_record("rewrite", response, elapsed))
-     
+    return "".join(block.text for block in response.content if block.type == "text").strip()
 
-    return "".join(block.text for block in response.content if block.type == "text")
-
-
+@observe()
 def safe_run_tool(name: str, tool_input: dict, session: Session) -> tuple[str, bool]:
     if name not in TOOL_NAMES:
         return f"Unknown tool: {name}. Available tools: {', '.join(TOOL_NAMES)}", True
@@ -186,7 +210,7 @@ def safe_run_tool(name: str, tool_input: dict, session: Session) -> tuple[str, b
     
 
 MAX_STEPS = 5
-
+@observe()
 def run_agent(session: Session) -> tuple[str, list[dict]]:
     events = []
     last = session.messages[-1]
@@ -194,17 +218,14 @@ def run_agent(session: Session) -> tuple[str, list[dict]]:
         last["content"] = flag_fake_tool_text(last["content"])
 
     for step in range(MAX_STEPS):
-        start = time.perf_counter()
-        response = client.messages.create(
-            model=MODEL,
-            max_tokens=1024,
-            system=f"{SYSTEM_PROMPT}\nToday's date is {date.today():%A, %Y-%m-%d}.",
-            tools=TOOLS,
-            messages=session.messages,
-        )
-        end = time.perf_counter()
-        elapsed = end - start
-        session.records.append(usage_record("agent", response, elapsed))
+        response = call_model(session,
+                              "agent",
+                              model=MODEL,
+                              max_tokens=1024,
+                              system=f"{SYSTEM_PROMPT}\nToday's date is {date.today():%A, %Y-%m-%d}.",
+                              tools=TOOLS,
+                              messages=session.messages,)
+        
         session.messages.append({
             "role": "assistant",
             "content": [block.model_dump(mode="json", exclude_none=True) for block in response.content],
@@ -214,7 +235,7 @@ def run_agent(session: Session) -> tuple[str, list[dict]]:
             reply = "".join(block.text for block in response.content if block.type == "text")
             if not session.verified and promises_contact(reply):
                 print("Guardrail: contact promise, asking for a rewrite")
-                reply = rewrite_without_promise(session)
+                reply = rewrite_without_promise(session, reply)
                 if not reply or promises_contact(reply):          # still promising, or empty: fall back
                     print("Guardrail: rewrite failed, using the safe reply")
                     reply = safe_contact_reply(session)

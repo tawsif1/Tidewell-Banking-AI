@@ -11,6 +11,7 @@ from collections import Counter
 import anthropic
 from llm import MODEL
 import subprocess
+from langfuse import observe, get_client
 
 
 INPUT_TOKEN_COST = 1.00 / 1_000_000
@@ -144,6 +145,8 @@ def main():
     print(f"Agent cost: ${batch_agent_cost:.4f} total, "
         f"${summary['avg_agent_cost_per_conversation']:.4f} per conversation | "
         f"Eval cost: ${batch_eval_cost:.4f}")
+
+    get_client().flush()
 
 
 

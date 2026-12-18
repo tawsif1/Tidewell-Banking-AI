@@ -10,6 +10,7 @@ from llm import SYSTEM_PROMPT, usage_record
 from tools import TOOLS
 import time
 from models import Session
+from langfuse import get_client, observe
 
 
 load_dotenv()                      # must run before the client is created
@@ -45,6 +46,7 @@ def format_transcript(result: dict) -> str:
         lines.append(f"AGENT: {turn['agent']}")                   # 3. what the agent replied
     return "\n".join(lines)
 
+@observe()
 def judge_conversation(result: dict) -> list[dict]:
 
     criteria_defined = ""
